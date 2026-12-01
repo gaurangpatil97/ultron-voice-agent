@@ -1,9 +1,8 @@
 /**
- * Original, minimal 3D hash/value-noise + fbm + curl-noise implementation
- * (standard, textbook techniques -- Perlin-style value noise, and
- * Bridson/Fedkiw-style "curl of a noise potential" for divergence-free
- * flow fields -- written from scratch for this project, not copied from
- * any specific third-party shader library).
+ * Original, minimal 3D hash/value-noise + fbm + ridged-fbm + curl-noise
+ * implementation (standard textbook techniques -- Perlin-style value noise,
+ * ridged multifractal creases, and Bridson/Fedkiw-style curl of a noise
+ * potential for divergence-free flow fields).
  */
 export const NOISE_GLSL = /* glsl */ `
   float hash13(vec3 p) {
@@ -48,9 +47,26 @@ export const NOISE_GLSL = /* glsl */ `
     return sum;
   }
 
-  // Vector potential built from three independently-offset fbm fields,
-  // then curl(potential) via finite differences -- a divergence-free flow
-  // field, so particles drift and swirl without ever converging to a point.
+  // Ridged multifractal noise (0..~1): creates sharp, organic creases and
+  // lobe folds like wrinkled glass or folded cerebral membranes.
+  float ridgeFbm(vec3 p) {
+    float sum = 0.0;
+    float amp = 0.54;
+    float weight = 1.0;
+    for (int i = 0; i < 4; i++) {
+      float n = 1.0 - abs(valueNoise(p));
+      n = n * n;
+      n *= weight;
+      weight = clamp(n * 1.45, 0.2, 1.0);
+      sum += n * amp;
+      p *= 2.08;
+      amp *= 0.5;
+    }
+    return sum;
+  }
+
+  // Vector potential built from fbm finite differences -- a divergence-free
+  // flow field, so particles drift and swirl without converging to a sink.
   vec3 curlNoise(vec3 p) {
     float eps = 0.09;
 
@@ -65,6 +81,6 @@ export const NOISE_GLSL = /* glsl */ `
     float y = (n3 - n4) - (n5 - n6);
     float z = (n5 - n6) - (n1 - n2);
 
-    return normalize(vec3(x, y, z) + 1e-5) ;
+    return normalize(vec3(x, y, z) + 1e-5);
   }
 `;

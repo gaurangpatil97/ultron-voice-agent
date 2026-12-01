@@ -140,22 +140,34 @@ body {
   width: 100%;
   height: 100dvh;
   overflow: hidden;
-  background: #000103;
+  background: radial-gradient(ellipse at 50% 44%, #041018 0%, #010407 58%, #000103 100%);
 }
 
 .hologram-layer {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+}
+
+.hologram-layer canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
 }
 
 .chat-panel {
   position: absolute;
   left: 0;
-  right: 0;
   bottom: 0;
+  width: min(100%, 46rem);
   z-index: 10;
-  padding: 1rem clamp(1rem, 4vw, 3rem) 1.5rem;
-  background: linear-gradient(to top, rgba(0, 3, 5, 0.92) 20%, rgba(0, 3, 5, 0.55) 70%, transparent 100%);
+  padding: 0.85rem clamp(1rem, 3vw, 2.25rem) 1.35rem;
+  background: linear-gradient(
+    to top,
+    rgba(0, 3, 6, 0.88) 0%,
+    rgba(0, 3, 6, 0.42) 68%,
+    transparent 100%
+  );
   pointer-events: none;
 }
 
@@ -164,7 +176,7 @@ body {
 }
 
 .chat-log {
-  max-height: 32vh;
+  max-height: 28vh;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -182,33 +194,39 @@ body {
 }
 
 .bubble {
-  max-width: 70ch;
-  padding: 0.5rem 0.85rem;
-  border-radius: 2px;
+  max-width: 66ch;
+  padding: 0.52rem 0.9rem;
+  border-radius: 3px;
   font-size: 0.92rem;
-  line-height: 1.4;
+  line-height: 1.45;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .bubble-user {
   align-self: flex-end;
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.85);
-  border-right: 2px solid rgba(255, 255, 255, 0.35);
+  background: rgba(6, 12, 18, 0.78);
+  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-right: 2px solid rgba(255, 255, 255, 0.45);
 }
 
 .bubble-ultron {
   align-self: flex-start;
-  background: rgba(92, 225, 255, 0.07);
+  background: rgba(3, 13, 20, 0.78);
   color: var(--cyan-bright);
+  border: 1px solid rgba(92, 225, 255, 0.18);
   border-left: 2px solid var(--cyan);
-  text-shadow: 0 0 6px rgba(92, 225, 255, 0.35);
+  text-shadow: 0 0 8px rgba(92, 225, 255, 0.35);
 }
 
 .bubble-status {
   align-self: flex-start;
-  color: rgba(92, 225, 255, 0.55);
+  background: rgba(2, 8, 13, 0.65);
+  color: rgba(140, 232, 255, 0.72);
   font-style: italic;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
+  padding: 0.35rem 0.7rem;
 }
 
 .input-row {
@@ -220,8 +238,10 @@ body {
 
 .text-input {
   flex: 1;
-  background: rgba(92, 225, 255, 0.05);
-  border: 1px solid rgba(92, 225, 255, 0.3);
+  background: rgba(3, 12, 18, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(92, 225, 255, 0.34);
   color: var(--cyan-bright);
   padding: 0.65rem 0.9rem;
   font-size: 0.95rem;

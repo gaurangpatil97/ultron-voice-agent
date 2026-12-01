@@ -19,6 +19,7 @@ function nextId(): string {
 
 export default function ConversationScreen() {
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [initializing, setInitializing] = useState(true);
   const [voiceReady, setVoiceReady] = useState<boolean | null>(null);
   const [llmMode, setLlmMode] = useState<"live" | "mock" | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -52,7 +53,13 @@ export default function ConversationScreen() {
       })
       .catch(() => {
         if (!cancelled) {
+          setVoiceReady(false);
           setMessages([{ id: nextId(), role: "status", text: "Failed to reach the backend. Is it running?" }]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setInitializing(false);
         }
       });
     return () => {
@@ -111,7 +118,6 @@ export default function ConversationScreen() {
 
   const handleSend = useCallback(
     async (text: string) => {
-      if (!sessionId) return;
       ensureAnalyzer();
       setBusy(true);
       setMessages((prev) => [
@@ -120,11 +126,20 @@ export default function ConversationScreen() {
         { id: "pending", role: "status", text: "Ultron is responding..." },
       ]);
       try {
-        const res = await sendMessage(sessionId, text);
+        let activeSessionId = sessionId;
+        if (!activeSessionId) {
+          const started = await startConversation();
+          activeSessionId = started.session_id;
+          setSessionId(started.session_id);
+          setVoiceReady(started.voice_ready);
+          setLlmMode(started.llm_mode);
+        }
+        const res = await sendMessage(activeSessionId, text);
         setMessages((prev) => [
           ...prev.filter((m) => m.id !== "pending"),
           { id: nextId(), role: "ultron", text: res.reply_text },
         ]);
+        setBusy(false);
         await playAudio(audioUrlFor(res.audio_url));
       } catch (err) {
         const detail = err instanceof Error ? err.message : "Unknown error";
@@ -147,7 +162,13 @@ export default function ConversationScreen() {
         <span>ULTRON // CONVERSATIONAL INTERFACE</span>
         <div className="flex items-center gap-4">
           <span data-testid="llm-mode">
-            {llmMode === null ? "LLM: ..." : llmMode === "live" ? "LLM: LIVE" : "LLM: MOCK"}
+            {llmMode === null
+              ? initializing
+                ? "LLM: ..."
+                : "LLM: OFFLINE"
+              : llmMode === "live"
+                ? "LLM: LIVE"
+                : "LLM: MOCK"}
           </span>
           <span data-testid="voice-status">
             {voiceReady === null ? "INITIALIZING" : voiceReady ? "VOICE ONLINE" : "VOICE OFFLINE"}
@@ -182,7 +203,12 @@ export default function ConversationScreen() {
         }}
       />
 
-      <ChatPanel messages={messages} onSend={handleSend} busy={busy || !sessionId} />
+      <ChatPanel
+        messages={messages}
+        onSend={handleSend}
+        busy={busy}
+        initializing={initializing}
+      />
     </div>
   );
 }

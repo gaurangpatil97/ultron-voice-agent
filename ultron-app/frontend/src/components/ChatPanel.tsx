@@ -7,9 +7,15 @@ interface ChatPanelProps {
   messages: ChatMessage[];
   onSend: (text: string) => void;
   busy: boolean;
+  initializing?: boolean;
 }
 
-export default function ChatPanel({ messages, onSend, busy }: ChatPanelProps) {
+export default function ChatPanel({
+  messages,
+  onSend,
+  busy,
+  initializing = false,
+}: ChatPanelProps) {
   const [draft, setDraft] = useState("");
   const logRef = useRef<HTMLDivElement | null>(null);
 
@@ -22,7 +28,7 @@ export default function ChatPanel({ messages, onSend, busy }: ChatPanelProps) {
   function submit(e: FormEvent) {
     e.preventDefault();
     const text = draft.trim();
-    if (!text || busy) return;
+    if (!text || busy || initializing) return;
     onSend(text);
     setDraft("");
   }
@@ -47,12 +53,23 @@ export default function ChatPanel({ messages, onSend, busy }: ChatPanelProps) {
           className="text-input"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder={busy ? "Ultron is responding..." : "Speak to Ultron..."}
-          disabled={busy}
+          placeholder={
+            initializing
+              ? "Connecting..."
+              : busy
+                ? "Ultron is responding..."
+                : "Speak to Ultron..."
+          }
+          disabled={busy || initializing}
           data-testid="message-input"
           autoComplete="off"
         />
-        <button className="send-button" type="submit" disabled={busy || !draft.trim()} data-testid="send-button">
+        <button
+          className="send-button"
+          type="submit"
+          disabled={busy || initializing || !draft.trim()}
+          data-testid="send-button"
+        >
           Send
         </button>
       </form>

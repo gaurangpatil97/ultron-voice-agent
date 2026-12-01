@@ -1,0 +1,229 @@
+import * as THREE from "three";
+
+export interface HaloCloudData {
+  positions: Float32Array;
+  seeds: Float32Array;
+  bands: Float32Array;
+}
+
+export interface FilamentNetworkData {
+  positions: Float32Array;
+  pathDists: Float32Array;
+  branchIds: Float32Array;
+  depths: Float32Array;
+}
+
+function randomUnitVector(out = new THREE.Vector3()): THREE.Vector3 {
+  const theta = Math.random() * Math.PI * 2;
+  const z = 2 * Math.random() - 1;
+  const r = Math.sqrt(Math.max(0, 1 - z * z));
+  return out.set(r * Math.cos(theta), r * Math.sin(theta), z);
+}
+
+/**
+ * Sparse spherical halo dots scattered loosely around the neural core.
+ */
+export function buildHaloCloud(
+  count: number,
+  innerMinRadius: number,
+  outerMaxRadius: number
+): HaloCloudData {
+  const positions = new Float32Array(count * 3);
+  const seeds = new Float32Array(count);
+  const bands = new Float32Array(count);
+  const dir = new THREE.Vector3();
+
+  const midRadius = innerMinRadius + (outerMaxRadius - innerMinRadius) * 0.45;
+
+  for (let i = 0; i < count; i++) {
+    randomUnitVector(dir);
+    const isOuter = Math.random() > 0.35;
+    const t = Math.pow(Math.random(), 0.85);
+    const radius = isOuter
+      ? THREE.MathUtils.lerp(midRadius, outerMaxRadius, t)
+      : THREE.MathUtils.lerp(innerMinRadius, midRadius, Math.random());
+
+    positions[i * 3] = dir.x * radius * 1.03;
+    positions[i * 3 + 1] = dir.y * radius * 0.97;
+    positions[i * 3 + 2] = dir.z * radius * 1.01;
+
+    seeds[i] = Math.random();
+    bands[i] = isOuter ? 1.0 : 0.0;
+  }
+
+  return { positions, seeds, bands };
+}
+
+/**
+ * Procedurally grows prominent branching neural/lightning filaments from the
+ * core outward toward the torn membrane shells.
+ */
+export function buildFilamentNetwork(
+  rootCount: number,
+  stepsPerBranch: number,
+  maxRadius: number
+): FilamentNetworkData {
+  const positions: number[] = [];
+  const pathDists: number[] = [];
+  const branchIds: number[] = [];
+  const depths: number[] = [];
+
+  const maxDepth = 3;
+
+  function growBranch(
+    startPos: THREE.Vector3,
+    startDir: THREE.Vector3,
+    startDistNorm: number,
+    endDistNorm: number,
+    steps: number,
+    depth: number,
+    branchSeed: number
+  ) {
+    const pos = startPos.clone();
+    const dir = startDir.clone().normalize();
+    const tangent = new THREE.Vector3();
+    const stepLen = ((endDistNorm - startDistNorm) * maxRadius) / Math.max(1, steps);
+
+    for (let s = 0; s < steps; s++) {
+      const t0 = THREE.MathUtils.lerp(startDistNorm, endDistNorm, s / steps);
+      const t1 = THREE.MathUtils.lerp(startDistNorm, endDistNorm, (s + 1) / steps);
+
+      // Sharp organic neural/lightning bends
+      randomUnitVector(tangent);
+      tangent.addScaledVector(dir, -tangent.dot(dir)).normalize();
+      const jitterStrength = depth === 0 ? 0.36 : depth === 1 ? 0.48 : 0.58;
+      dir.addScaledVector(tangent, jitterStrength).normalize();
+
+      if (pos.lengthSq() > 1e-4) {
+        const radial = pos.clone().normalize();
+        dir.lerp(radial, 0.24).normalize();
+      }
+
+      const next = pos.clone().addScaledVector(dir, stepLen);
+
+      positions.push(pos.x, pos.y, pos.z, next.x, next.y, next.z);
+      pathDists.push(t0, t1);
+      branchIds.push(branchSeed, branchSeed);
+      depths.push(depth, depth);
+
+      pos.copy(next);
+
+      const canFork = depth < maxDepth && s >= 2 && s < steps - 1;
+      const forkChance = depth === 0 ? 0.34 : depth === 1 ? 0.28 : 0.18;
+      if (canFork && Math.random() < forkChance) {
+        const forkTangent = randomUnitVector().addScaledVector(dir, -0.25).normalize();
+        const childDir = dir.clone().lerp(forkTangent, 0.56).normalize();
+        const remainingNorm = Math.min(1.0, t1 + (1.0 - t1) * (0.68 + 0.32 * Math.random()));
+        const childSteps = Math.max(4, Math.floor(steps * 0.68));
+        growBranch(pos, childDir, t1, remainingNorm, childSteps, depth + 1, branchSeed);
+      }
+    }
+  }
+
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < rootCount; i++) {
+    const y = 1 - ((i + 0.5) / rootCount) * 2;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    const theta = goldenAngle * i;
+
+    const dir = new THREE.Vector3(r * Math.cos(theta), y, r * Math.sin(theta));
+    dir.addScaledVector(randomUnitVector(), 0.26).normalize();
+
+    const start = dir.clone().multiplyScalar(0.025);
+    const reach = 0.76 + 0.24 * Math.random();
+    const branchSeed = (i + Math.random()) / rootCount;
+
+    growBranch(start, dir, 0.02, reach, stepsPerBranch, 0, branchSeed);
+  }
+
+  return {
+    positions: new Float32Array(positions),
+    pathDists: new Float32Array(pathDists),
+    branchIds: new Float32Array(branchIds),
+    depths: new Float32Array(depths),
+  };
+}
+
+const _arcDir = new THREE.Vector3();
+const _arcU = new THREE.Vector3();
+const _arcV = new THREE.Vector3();
+const _arcPrev = new THREE.Vector3();
+const _arcCur = new THREE.Vector3();
+const _forkDir = new THREE.Vector3();
+
+export function writeJaggedArcSegments(
+  out: Float32Array,
+  mainSegments: number,
+  forkSegments: number,
+  startRadius: number,
+  endRadius: number,
+  jaggedness: number
+): void {
+  randomUnitVector(_arcDir);
+  const helper = Math.abs(_arcDir.y) < 0.98 ? _arcU.set(0, 1, 0) : _arcU.set(1, 0, 0);
+  _arcU.crossVectors(_arcDir, helper).normalize();
+  _arcV.crossVectors(_arcDir, _arcU).normalize();
+
+  _arcPrev.copy(_arcDir).multiplyScalar(startRadius);
+
+  const forkStartIdx = Math.floor(mainSegments * (0.35 + 0.3 * Math.random()));
+  const forkOrigin = new THREE.Vector3();
+  let ptr = 0;
+
+  for (let s = 1; s <= mainSegments; s++) {
+    const t = s / mainSegments;
+    const r = THREE.MathUtils.lerp(startRadius, endRadius, t);
+    const env = Math.sin(t * Math.PI) * jaggedness + t * jaggedness * 0.4;
+    const jU = (Math.random() - 0.5) * 2 * env;
+    const jV = (Math.random() - 0.5) * 2 * env;
+
+    _arcCur
+      .copy(_arcDir)
+      .multiplyScalar(r)
+      .addScaledVector(_arcU, jU)
+      .addScaledVector(_arcV, jV);
+
+    out[ptr++] = _arcPrev.x;
+    out[ptr++] = _arcPrev.y;
+    out[ptr++] = _arcPrev.z;
+    out[ptr++] = _arcCur.x;
+    out[ptr++] = _arcCur.y;
+    out[ptr++] = _arcCur.z;
+
+    if (s === forkStartIdx) {
+      forkOrigin.copy(_arcCur);
+    }
+    _arcPrev.copy(_arcCur);
+  }
+
+  _forkDir
+    .copy(_arcDir)
+    .addScaledVector(_arcU, (Math.random() - 0.5) * 1.1)
+    .addScaledVector(_arcV, (Math.random() - 0.5) * 1.1)
+    .normalize();
+
+  _arcPrev.copy(forkOrigin);
+  const forkLen = (endRadius - startRadius) * 0.4;
+
+  for (let f = 1; f <= forkSegments; f++) {
+    const tf = f / forkSegments;
+    const stepR = (forkLen / forkSegments) * f;
+    const jU = (Math.random() - 0.5) * jaggedness * 0.85;
+    const jV = (Math.random() - 0.5) * jaggedness * 0.85;
+
+    _arcCur
+      .copy(forkOrigin)
+      .addScaledVector(_forkDir, stepR)
+      .addScaledVector(_arcU, jU * tf)
+      .addScaledVector(_arcV, jV * tf);
+
+    out[ptr++] = _arcPrev.x;
+    out[ptr++] = _arcPrev.y;
+    out[ptr++] = _arcPrev.z;
+    out[ptr++] = _arcCur.x;
+    out[ptr++] = _arcCur.y;
+    out[ptr++] = _arcCur.z;
+
+    _arcPrev.copy(_arcCur);
+  }
+}
