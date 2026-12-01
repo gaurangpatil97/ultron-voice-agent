@@ -54,44 +54,46 @@ export const LAYER_VISIBILITY = {
 } as const;
 
 // ---- Membrane Fill, Contours, Edges & Tearing (Hierarchy: Core > Edges/Filaments > Contours > Fill) ----
-/** Faint matte translucent fill on intact membrane sheets (~12%, zero glossy highlights). */
-export const MEMBRANE_FILL_OPACITY = 0.12;
+/** Faint matte translucent fill on intact membrane sheets (zero glossy highlights). */
+export const MEMBRANE_FILL_OPACITY = 0.085;
 /** Sparser topographic iso-contour density wrapped over membrane folds. */
-export const MEMBRANE_CONTOUR_SPACING = 5.5;
+export const MEMBRANE_CONTOUR_SPACING = 6;
 /** Contour line brightness (kept dimmer than torn edges & sharp creases). */
-export const MEMBRANE_CONTOUR_BRIGHTNESS = 0.28;
+export const MEMBRANE_CONTOUR_BRIGHTNESS = 0.13;
 /** Bright cyan line intensity along ragged torn edges & sharp fold creases. */
-export const MEMBRANE_EDGE_BRIGHTNESS = 0.92;
-/** Base discard threshold (~0.04 tears away ~55% of inner shells). */
-export const MEMBRANE_DISCARD_THRESHOLD = 0.04;
-/** Extra-sparse discard threshold on the outer shell (~70% torn away). */
-export const OUTER_SHELL_DISCARD_THRESHOLD = 0.14;
-/** Spatial noise frequency for membrane folds (lower = fewer, larger crumpled sheets). */
-export const MEMBRANE_FOLD_FREQUENCY = 1.18;
-/** Radial displacement amplitude on the outer shell so ragged sheets jut past a clean sphere. */
-export const OUTER_SHELL_DISPLACEMENT = 0.22;
+export const MEMBRANE_EDGE_BRIGHTNESS = 0.46;
+/** Base discard threshold on inner shells. */
+export const MEMBRANE_DISCARD_THRESHOLD = -0.195;
+/** Discard threshold on the outer shell. */
+export const OUTER_SHELL_DISCARD_THRESHOLD = -0.205;
+/** Spatial noise frequency for membrane folds. */
+export const MEMBRANE_FOLD_FREQUENCY = 2.92;
+/** Idle radial displacement amplitude on the outer shell. */
+export const OUTER_SHELL_DISPLACEMENT = 0.035;
+/** Speaking radial displacement amplitude on the outer shell (smoothly eased over ~0.4s). */
+export const OUTER_SHELL_DISPLACEMENT_SPEAKING = 0.36;
 export const MEMBRANE_SUBDIVISIONS = 5;
 
 // ---- Fine Surface Data Detail ----
 export const SURFACE_DATA_POINTS_PER_SHELL = 650;
 export const SURFACE_DATA_TICKS_PER_SHELL = 280;
-export const SURFACE_DATA_GLOW_STRENGTH = 0.85;
+export const SURFACE_DATA_GLOW_STRENGTH = 0;
 
 // ---- Core, Internal Filaments & Outer Halo Budgets ----
-export const CORE_SIZE = 1.0;
-export const CORE_GLOW_STRENGTH = 1.6;
+export const CORE_SIZE = 0.56;
+export const CORE_GLOW_STRENGTH = 0.75;
 
 export const FILAMENT_ROOT_COUNT = 22;
 export const FILAMENT_STEPS_PER_BRANCH = 9;
 export const FILAMENT_MAX_RADIUS = 0.56;
-export const FILAMENT_BRIGHTNESS = 0.56;
-export const FILAMENT_GLOW_STRENGTH = 1.22;
+export const FILAMENT_BRIGHTNESS = 0.99;
+export const FILAMENT_GLOW_STRENGTH = 1.06;
 
 const MAX_HALO_PARTICLES = 2000;
-export const HALO_PARTICLE_COUNT = 580;
+export const HALO_PARTICLE_COUNT = 350;
 export const HALO_INNER_RADIUS = 0.78;
 export const HALO_OUTER_RADIUS = 1.24;
-export const HALO_GLOW_STRENGTH = 1.05;
+export const HALO_GLOW_STRENGTH = 0.3;
 
 export const ARC_POOL_SIZE = 8;
 export const ARC_MAIN_SEGMENTS = 14;
@@ -99,41 +101,40 @@ export const ARC_FORK_SEGMENTS = 6;
 export const ARC_GLOW_STRENGTH = 1.2;
 
 // ---- Glow & Post-Processing Bloom ----
-export const BLOOM_STRENGTH = 0.52;
-export const BLOOM_RADIUS = 0.36;
-export const BLOOM_THRESHOLD = 0.76;
-export const MEMBRANE_GLOW_STRENGTH = 1.05;
+export const BLOOM_STRENGTH = 0.37;
+export const BLOOM_RADIUS = 0.91;
+export const BLOOM_THRESHOLD = 0.2;
+export const MEMBRANE_GLOW_STRENGTH = 0.84;
 
 // ---- Hologram Post-Effects & Anti-Banding ----
-export const HOLOGRAM_SCANLINE_STRENGTH = 0.055;
-export const HOLOGRAM_SCANLINE_SPEED = 14.0;
-export const HOLOGRAM_FLICKER_IDLE = 0.016;
-export const HOLOGRAM_FLICKER_SPEAKING = 0.068;
+export const HOLOGRAM_SCANLINE_STRENGTH = 0;
+export const HOLOGRAM_SCANLINE_SPEED = 7;
+export const HOLOGRAM_FLICKER_IDLE = 0;
+export const HOLOGRAM_FLICKER_SPEAKING = 0.125;
 export const HOLOGRAM_GRAIN_STRENGTH = 0.014;
-/** Reduced subtle optical fringing (~0.00045 UV) + blue-preserving shader so cyan never shifts green. */
-export const HOLOGRAM_CHROMATIC_ABERRATION = 0.00045;
-export const HOLOGRAM_DITHER_STRENGTH = 1.6;
+export const HOLOGRAM_CHROMATIC_ABERRATION = 0.00135;
+export const HOLOGRAM_DITHER_STRENGTH = 1.85;
 
 // ---- Slow, Heavy Motion & Per-Shell Rotation Speeds ----
-export const GLOBAL_ROTATION_SPEED = 0.75;
-export const MEMBRANE_ROTATION_SPEEDS: readonly [number, number, number] = [0.095, -0.068, 0.044];
-export const MEMBRANE_CHURN_SPEED = 0.18;
-export const HALO_DRIFT_SPEED = 0.16;
-export const FILAMENT_PULSE_SPEED = 0.42;
+export const GLOBAL_ROTATION_SPEED = 1.36;
+export const MEMBRANE_ROTATION_SPEEDS: readonly [number, number, number] = [0.085, -0.07, 0.065];
+export const MEMBRANE_CHURN_SPEED = 0.33;
+export const HALO_DRIFT_SPEED = 0.21;
+export const FILAMENT_PULSE_SPEED = 0.18;
 
 // ---- Idle vs. Speaking State Multipliers ----
-export const IDLE_INTENSITY_MULTIPLIER = 1.0;
-export const SPEAKING_INTENSITY_MULTIPLIER = 1.85;
-export const SPEAKING_CORE_SCALE_BOOST = 0.95;
-export const SPEAKING_CORE_GLOW_BOOST = 1.55;
-export const SPEAKING_MEMBRANE_CHURN_MULTIPLIER = 2.7;
-export const SPEAKING_MEMBRANE_DISPLACE_BOOST = 0.75;
-export const SPEAKING_PULSE_SPEED_MULTIPLIER = 3.4;
+export const IDLE_INTENSITY_MULTIPLIER = 0.92;
+export const SPEAKING_INTENSITY_MULTIPLIER = 1.25;
+export const SPEAKING_CORE_SCALE_BOOST = 2.1;
+export const SPEAKING_CORE_GLOW_BOOST = 0.65;
+export const SPEAKING_MEMBRANE_CHURN_MULTIPLIER = 2.2;
+export const SPEAKING_MEMBRANE_DISPLACE_BOOST = 1.8;
+export const SPEAKING_PULSE_SPEED_MULTIPLIER = 1.3;
 export const SPEAKING_PULSE_GLOW_BOOST = 1.8;
-export const SPEAKING_ARC_RATE_MULTIPLIER = 7.5;
+export const SPEAKING_ARC_RATE_MULTIPLIER = 13.75;
 
 /** Vertical world offset elevating the hero sphere cleanly above the centered bottom chat. */
-export const HOLOGRAM_VERTICAL_OFFSET = 0.26;
+export const HOLOGRAM_VERTICAL_OFFSET = 0.21;
 
 // ---- Pure Electric Cyan / Cobalt-Blue Palette (counteracts ACES green shift) ----
 const DEEP_CYAN = new THREE.Color(0x0d4ca6); // rich deep cobalt-blue for fill & shadow creases
@@ -165,6 +166,7 @@ export interface HologramDebugParams {
   outerDiscardThreshold: number;
   foldFrequency: number;
   outerDisplacement: number;
+  outerDisplacementSpeaking: number;
   membraneGlowStrength: number;
   surfaceDataGlowStrength: number;
   filamentBrightness: number;
@@ -173,6 +175,7 @@ export interface HologramDebugParams {
   coreBrightness: number;
   haloDensity: number;
   haloGlowStrength: number;
+  verticalOffset: number;
   bloomStrength: number;
   bloomRadius: number;
   bloomThreshold: number;
@@ -199,7 +202,6 @@ export interface HologramDebugParams {
   speakingPulseSpeedMultiplier: number;
   speakingPulseGlowBoost: number;
   speakingArcRateMultiplier: number;
-  verticalOffset: number;
   simulateSpeaking: boolean;
 }
 
@@ -213,6 +215,7 @@ function createDefaultParams(): HologramDebugParams {
     outerDiscardThreshold: OUTER_SHELL_DISCARD_THRESHOLD,
     foldFrequency: MEMBRANE_FOLD_FREQUENCY,
     outerDisplacement: OUTER_SHELL_DISPLACEMENT,
+    outerDisplacementSpeaking: OUTER_SHELL_DISPLACEMENT_SPEAKING,
     membraneGlowStrength: MEMBRANE_GLOW_STRENGTH,
     surfaceDataGlowStrength: SURFACE_DATA_GLOW_STRENGTH,
     filamentBrightness: FILAMENT_BRIGHTNESS,
@@ -221,6 +224,7 @@ function createDefaultParams(): HologramDebugParams {
     coreBrightness: CORE_GLOW_STRENGTH,
     haloDensity: HALO_PARTICLE_COUNT,
     haloGlowStrength: HALO_GLOW_STRENGTH,
+    verticalOffset: HOLOGRAM_VERTICAL_OFFSET,
     bloomStrength: BLOOM_STRENGTH,
     bloomRadius: BLOOM_RADIUS,
     bloomThreshold: BLOOM_THRESHOLD,
@@ -247,7 +251,6 @@ function createDefaultParams(): HologramDebugParams {
     speakingPulseSpeedMultiplier: SPEAKING_PULSE_SPEED_MULTIPLIER,
     speakingPulseGlowBoost: SPEAKING_PULSE_GLOW_BOOST,
     speakingArcRateMultiplier: SPEAKING_ARC_RATE_MULTIPLIER,
-    verticalOffset: HOLOGRAM_VERTICAL_OFFSET,
     simulateSpeaking: false,
   };
 }
@@ -324,6 +327,7 @@ export class UltronHologram {
 
   private levels: AudioLevels = { bass: 0, mid: 0, treble: 0, amplitude: 0 };
   private targetLevels: AudioLevels = { bass: 0, mid: 0, treble: 0, amplitude: 0 };
+  private speakingProgress = 0;
   private speaking = 0;
   private targetSpeaking = 0;
 
@@ -446,8 +450,12 @@ export class UltronHologram {
     fMembrane.add(p, "edgeBrightness", 0, 1.6, 0.01).name("Edge/Crease Bright").onChange(sync);
     fMembrane.add(p, "discardThreshold", -0.25, 0.35, 0.005).name("Inner Discard").onChange(sync);
     fMembrane.add(p, "outerDiscardThreshold", -0.25, 0.4, 0.005).name("Outer Discard").onChange(sync);
-    fMembrane.add(p, "foldFrequency", 0.4, 3.2, 0.02).name("Fold Frequency").onChange(sync);
-    fMembrane.add(p, "outerDisplacement", 0.02, 0.45, 0.005).name("Outer Displace").onChange(sync);
+    fMembrane.add(p, "foldFrequency", 0.4, 3.5, 0.02).name("Fold Frequency").onChange(sync);
+    fMembrane.add(p, "outerDisplacement", 0, 0.6, 0.005).name("Outer Displace").onChange(sync);
+    fMembrane
+      .add(p, "outerDisplacementSpeaking", 0, 0.6, 0.005)
+      .name("Outer Displace (Speak)")
+      .onChange(sync);
     fMembrane.add(p, "membraneGlowStrength", 0.1, 2.2, 0.02).name("Membrane Glow").onChange(sync);
     fMembrane.add(p, "surfaceDataGlowStrength", 0, 2.0, 0.02).name("Surface Data Glow").onChange(sync);
 
@@ -485,9 +493,10 @@ export class UltronHologram {
     fMotion.add(p, "speakingCoreScaleBoost", 0, 2.5, 0.05).name("Speak Core Scale");
     fMotion.add(p, "speakingCoreGlowBoost", 0, 3.5, 0.05).name("Speak Core Glow");
     fMotion.add(p, "speakingMembraneChurnMultiplier", 1, 6, 0.1).name("Speak Churn Mult");
-    fMotion.add(p, "speakingMembraneDisplaceBoost", 0, 2.0, 0.05).name("Speak Displace");
+    fMotion.add(p, "speakingMembraneDisplaceBoost", 0, 2.5, 0.05).name("Speak Displace");
     fMotion.add(p, "speakingPulseSpeedMultiplier", 1, 8, 0.1).name("Speak Pulse Speed");
-    fMotion.add(p, "speakingArcRateMultiplier", 1, 15, 0.25).name("Speak Arc Rate");
+    fMotion.add(p, "speakingPulseGlowBoost", 0, 4, 0.05).name("Speak Pulse Glow");
+    fMotion.add(p, "speakingArcRateMultiplier", 1, 18, 0.25).name("Speak Arc Rate");
     fMotion.close();
   }
 
@@ -1012,7 +1021,15 @@ export class UltronHologram {
     this.levels.mid += (tgtMid - this.levels.mid) * lerpSpeed;
     this.levels.treble += (tgtTreble - this.levels.treble) * lerpSpeed;
     this.levels.amplitude += (tgtAmp - this.levels.amplitude) * lerpSpeed;
-    this.speaking += (tgtSpeak - this.speaking) * Math.min(1, 5.5 * dt);
+
+    // Smooth ~0.4s cubic ease-in-out transition between idle and speaking states
+    const speakStep = dt / 0.4;
+    this.speakingProgress =
+      tgtSpeak > 0.5
+        ? Math.min(1, this.speakingProgress + speakStep)
+        : Math.max(0, this.speakingProgress - speakStep);
+    this.speaking =
+      this.speakingProgress * this.speakingProgress * (3 - 2 * this.speakingProgress);
 
     this.postPass.uniforms.uTime.value = t;
     this.postPass.uniforms.uSpeaking.value = this.speaking;
@@ -1052,13 +1069,18 @@ export class UltronHologram {
     this.membranePhase += dt * churnRate;
 
     const shellRotSpeeds = [p.shell1RotSpeed, p.shell2RotSpeed, p.shell3RotSpeed];
+    const effectiveOuterDisplacement = THREE.MathUtils.lerp(
+      p.outerDisplacement,
+      p.outerDisplacementSpeaking,
+      this.speaking
+    );
 
     for (const m of this.membranes) {
       const rotSpeed = shellRotSpeeds[m.index];
       const rotBoost = 1.0 + this.speaking * (0.55 + 0.85 * this.levels.amplitude);
       m.group.rotateOnAxis(m.axis, dt * rotSpeed * p.globalRotationSpeed * rotBoost);
 
-      const baseDisplace = p.outerDisplacement * SHELL_DISPLACE_SCALES[m.index];
+      const baseDisplace = effectiveOuterDisplacement * SHELL_DISPLACE_SCALES[m.index];
       const dispAmp = baseDisplace * (1.0 + 0.06 * idleBreath + p.speakingMembraneDisplaceBoost * amp);
 
       const mu = m.material.uniforms;
