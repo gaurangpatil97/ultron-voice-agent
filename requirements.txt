@@ -1,7 +1,9 @@
-# Exact pinned versions from the working global Python 3.10 environment
-# (excluding torch, which must be installed separately with CUDA 12.4:
-#   uv pip install torch==2.6.0+cu124 --index-url https://download.pytorch.org/whl/cu124
-# )
+# Exact pinned versions from the working global Python 3.10 environment,
+# derived from direct project imports, runtime extras (uvicorn[standard],
+# kokoro-onnx/onnxruntime), test tools (pytest, httpx), and their declared
+# transitive metadata dependencies.
+# Excludes torch & torchaudio, which must be installed from the CUDA index:
+#   uv pip install torch==2.6.0+cu124 torchaudio==2.6.0+cu124 --index-url https://download.pytorch.org/whl/cu124
 annotated-doc==0.0.4
 annotated-types==0.7.0
 anyio==4.12.1
@@ -31,6 +33,7 @@ h11==0.16.0
 hf-xet==1.8.0
 httpcore==1.0.9
 httpcore2==2.14.0
+httptools==0.8.0
 httpx==0.28.1
 httpx2==2.14.0
 huggingface_hub==2.4.0
@@ -94,4 +97,6 @@ typing_extensions==4.16.0
 typing-inspection==0.4.2
 urllib3==2.2.1
 uvicorn==0.40.0
+watchfiles==1.2.0
+websockets==15.0.1
 zipp==4.1.0

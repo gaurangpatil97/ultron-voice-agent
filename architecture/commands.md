@@ -1,11 +1,12 @@
 # Commands Reference
 
 ## First-time setup
-- **Create & activate Python 3.10 `.venv` with `uv` (Windows PowerShell):**
+- **Create & activate Python 3.10 `.venv` with `uv` (Windows):**
   ```powershell
   uv venv .venv --python 3.10
-  .\.venv\Scripts\Activate.ps1
-  uv pip install torch==2.6.0+cu124 --index-url https://download.pytorch.org/whl/cu124
+  .\.venv\Scripts\Activate.ps1    # PowerShell
+  # .venv\Scripts\activate.bat     # cmd.exe
+  uv pip install torch==2.6.0+cu124 torchaudio==2.6.0+cu124 --index-url https://download.pytorch.org/whl/cu124
   uv pip install -r requirements.txt --override overrides.txt
   uv pip install --no-deps -e .
   ```

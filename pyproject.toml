@@ -9,7 +9,7 @@ description = "Ultron conversational voice agent (FastAPI backend + Kokoro/RVC v
 requires-python = ">=3.10"
 dependencies = [
     "fastapi==0.128.0",
-    "uvicorn==0.40.0",
+    "uvicorn[standard]==0.40.0",
     "pydantic==2.12.5",
     "python-dotenv==1.2.1",
     "openai==2.44.0",
@@ -23,6 +23,7 @@ dependencies = [
     "onnxruntime==1.23.2",
     "pyttsx3==2.98",
     "torch==2.6.0",
+    "torchaudio==2.6.0",
     "transformers==5.20.2",
     "librosa==0.11.0",
     "faiss-cpu==1.12.0",
