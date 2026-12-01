@@ -1,0 +1,43 @@
+# ============================================================================
+# Ultron Voice Agent -- Master Configuration
+# Secrets NEVER live here; store API keys in root `.env` and reference the
+# variable name via `api_key_env` below.
+# ============================================================================
+
+server:
+  backend_host: "127.0.0.1"
+  backend_port: 8000
+  frontend_port: 3000
+  cors_origins:
+    - "http://localhost:3000"
+    - "http://127.0.0.1:3000"
+
+llm:
+  # "live" refuses to start if the API key is missing.
+  # "mock" uses deterministic canned replies ($0 cost).
+  mode: "live"
+  provider: "openai"
+  model: "gpt-4o-mini"
+  base_url: null
+  api_key_env: "OPENAI_API_KEY"
+  temperature: 0.9
+  max_tokens: 220
+  timeout: 30.0
+
+voice:
+  # Switch approach/version here; model-specific params come from model.yaml.
+  approach: "kokoro_rvc"
+  version: "v01_spader_380e"
+  device: "auto"
+  post_fx:
+    reverb_mix: 0.0
+  overrides: {}
+
+conversation:
+  max_history_messages: 20
+  max_user_message_chars: 2000
+
+paths:
+  models_dir: "models"
+  shared_models_dir: "models/_shared"
+  audio_dir: "audio"

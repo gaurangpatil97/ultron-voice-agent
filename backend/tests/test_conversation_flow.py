@@ -1,18 +1,16 @@
 """
-Full-loop tests using the mock LLM client (see conftest.py:
-ULTRON_LLM_MODE=mock is forced for the whole suite -- $0 spent). These
-exercise everything EXCEPT the real OpenAI network call: session
-creation, multi-turn history, personality-prompt wiring, and -- using the
-real Attempt 2 model assets already present in this sandbox -- the actual
-Kokoro->RVC voice pipeline producing a real, valid .wav file.
+Full-loop tests using the mock LLM client (conftest.py forces ULTRON_LLM_MODE=mock).
 """
 from __future__ import annotations
 
 import wave
 from pathlib import Path
 
+import pytest
+
 from app import conversation as conv
-from app.voice_service import voice_assets_present
+from app.settings import get_settings
+from app.voice_service import VoiceServiceError, voice_assets_present
 
 
 def test_create_session_returns_unique_ids():
@@ -22,8 +20,9 @@ def test_create_session_returns_unique_ids():
     assert conv.get_session(s1.session_id) is s1
 
 
+@pytest.mark.integration
 def test_single_turn_produces_reply_and_real_wav():
-    assert voice_assets_present(), "Attempt 2 model assets must be present in this sandbox for this test"
+    assert voice_assets_present(), "Voice model assets must be present for integration test"
 
     session = conv.create_session()
     result = conv.handle_user_text_turn(session.session_id, "Hello. Who are you?")
@@ -41,6 +40,7 @@ def test_single_turn_produces_reply_and_real_wav():
         assert w.getframerate() > 0
 
 
+@pytest.mark.integration
 def test_multi_turn_preserves_history_and_context():
     session = conv.create_session()
 
@@ -48,49 +48,37 @@ def test_multi_turn_preserves_history_and_context():
     conv.handle_user_text_turn(session.session_id, "What is 2 plus 2?")
     result = conv.handle_user_text_turn(session.session_id, "Say something else.")
 
-    # user+assistant pairs for 3 turns = 6 history entries
     assert len(session.history) == 6
     assert session.history[0] == {"role": "user", "content": "My name is Alex."}
     assert session.history[-2]["role"] == "user"
     assert session.history[-1]["role"] == "assistant"
-    assert result.reply_text  # third reply produced fine with history present
+    assert result.reply_text
 
 
 def test_unknown_session_raises():
-    import pytest
-
     with pytest.raises(conv.SessionNotFound):
         conv.get_session("does-not-exist")
 
 
 def test_empty_message_rejected():
-    import pytest
-
     session = conv.create_session()
     with pytest.raises(conv.ConversationError):
         conv.handle_user_text_turn(session.session_id, "   ")
 
 
+@pytest.mark.integration
 def test_history_trims_to_configured_max(monkeypatch):
-    from app import config as cfg
-
-    # Each real turn round-trips the full voice pipeline, so rather than
-    # burning ~20 real generations to exercise the production limit, drop
-    # the cap to something a handful of turns can exceed -- same logic,
-    # much cheaper to test.
-    monkeypatch.setattr(cfg, "MAX_HISTORY_MESSAGES", 4)
+    s = get_settings()
+    monkeypatch.setattr(s.conversation, "max_history_messages", 4)
 
     session = conv.create_session()
-    for i in range(5):  # 5 turns = 10 history entries, comfortably over the cap of 4
+    for i in range(5):
         conv.handle_user_text_turn(session.session_id, f"Message number {i}.")
 
     assert len(session.history) <= 4
 
 
 def test_voice_failure_does_not_mutate_session_history(monkeypatch):
-    import pytest
-    from app.voice_service import VoiceServiceError
-
     def _boom(_text: str):
         raise VoiceServiceError("synthetic voice failure")
 
