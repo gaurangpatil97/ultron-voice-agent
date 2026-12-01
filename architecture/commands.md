@@ -1,0 +1,72 @@
+# Commands Reference
+
+## First-time setup
+- **Install Python package (editable) + dev tools:**
+  `pip install -e ".[dev]"` — installs dependencies from `pyproject.toml` and links `voice_engine` and `backend` in editable mode.
+- **Configure secrets:**
+  Copy `.env.example` to `.env` at the repo root and set `OPENAI_API_KEY` (or set `llm.mode: "mock"` in `config.yaml`).
+- **System dependency:**
+  Install `ffmpeg` and `ffprobe` on your `PATH` (e.g. `winget install ffmpeg` on Windows).
+- **Place & verify model weights:**
+  `python scripts/setup_models.py` — no CLI flags; copies shared Kokoro/HuBERT/RMVPE weights and extracts `ultronv1.zip` from `~/Downloads` into `models/`, then verifies active `config.yaml` assets.
+- **Install frontend dependencies:**
+  `cd frontend && npm install`
+
+## Run the app
+- **`python run.py`** — validates `config.yaml` + `model.yaml`, checks LLM startup requirements, and starts the FastAPI backend (`uvicorn`).
+  - `--all` (optional, default `False`): start both the FastAPI backend and the Next.js frontend dev server.
+  - `--reload` (optional, default `False`): enable `uvicorn` auto-reload on backend code changes.
+- Frontend debug UI: open `http://localhost:3000?debug` for the live hologram `lil-gui` panel.
+
+## Tests
+- **Backend tests:**
+  `cd backend && python -m pytest -q` — runs all 15 unit + integration tests.
+- **Frontend type-check:**
+  `cd frontend && npx tsc --noEmit`
+- **Frontend production build:**
+  `cd frontend && npm run build`
+
+## Benchmarks
+- **`python benchmarks/run_benchmark.py --label <label>`** — renders all sentences from `benchmarks/sentences.yaml` via `voice_engine` into `audio/benchmarks/<approach>/<version>/bench_NN_<label>/` (`s01.wav`..., `report.json`) and appends a summary line to `runs.txt`.
+  - `--label LABEL` (**required**): short run label (`^[a-z0-9-]+$`, e.g. `pre-venv`); refuses to overwrite if that label already exists for the version.
+  - `--approach APPROACH` (optional, default from `config.yaml`): override `voice.approach`.
+  - `--version VERSION` (optional, default from `config.yaml`): override `voice.version`.
+  - `--check-only` (optional, default `False`): validate sentences, load the active voice model, print target folder, and exit without rendering.
+- **`python benchmarks/compare.py <run_a> <run_b>`** — compares two benchmark runs side by side (duration, median pitch, RMS, generation time, package diffs) and prints `VERDICT: SAME` or `VERDICT: DRIFT (...)`.
+  - `run_a` (**required**): first benchmark name (e.g. `bench_01` or `bench_01_pre-venv`).
+  - `run_b` (**required**): second benchmark name (e.g. `bench_02` or `bench_02_post-venv`).
+  - `--approach APPROACH` (optional, default from `config.yaml`): override `voice.approach`.
+  - `--version VERSION` (optional, default from `config.yaml`): override `voice.version`.
+- **Output locations:** `audio/benchmarks/<approach>/<version>/bench_NN_<label>/` and `audio/benchmarks/<approach>/<version>/runs.txt` (gitignored).
+- **Save comparison output:** redirect stdout to a file, e.g.:
+  `python benchmarks/compare.py bench_01 bench_02 > audio/benchmarks/kokoro_rvc/v01_spader_380e/compare_01_vs_02.txt`
+
+## Scripts
+- **`python scripts/setup_models.py`** — places weights from `~/Downloads` into `models/` and verifies them (no flags).
+- **`python scripts/generate.py`** — standalone CLI to synthesize speech using the active `config.yaml` voice; enters interactive mode if `--text` is omitted.
+  - `--text TEXT` (optional): single line to synthesize and exit.
+  - `--out OUT` (optional, default `audio/runtime/cli_<timestamp>.wav`): output `.wav` path.
+  - `--voice VOICE` (optional): override Kokoro voice name.
+  - `--pitch PITCH` (optional, `int`): override RVC pitch shift in semitones.
+  - `--index-rate INDEX_RATE` (optional, `float`): override RVC `index_rate` (`0..1`).
+  - `--protect PROTECT` (optional, `float`): override RVC `protect` (`0..0.5`).
+  - `--reverb REVERB` (optional, `float`): override room reverb mix (`0..0.3`).
+  - `--check-assets` (optional, default `False`): verify model files and exit.
+  - `--list-voices` (optional, default `False`): list Kokoro voices and exit.
+- **`python scripts/batch_gen.py`** — renders the 8 hardcoded sample clips (`best_01.wav`–`best_08.wav`) into `audio/legacy/batch_out/` in one process (no flags).
+
+## Switching LLM mode / voice version
+Edit root `config.yaml` (no code changes needed):
+- **LLM mode:** `llm.mode` (line 18) — `"live"` (OpenAI API, fails startup if key missing) or `"mock"` (canned replies, `$0` cost).
+- **Voice approach / version:** `voice.approach` (line 29, e.g. `"kokoro_rvc"`) and `voice.version` (line 30, e.g. `"v01_spader_380e"`).
+
+## Git workflow
+- **Start a task branch:** `git checkout -b <branch-name>`
+- **Check clean files & author before commit:**
+  `git status --short` (ensure no weights, `.wav`, or `.env`)
+  `git config user.email`
+- **Commit after tests pass:** `git add <paths> && git commit -m "<message>"`
+- **Merge to `main` & push:**
+  `git checkout main && git merge <branch-name> && git push`
+- **Tag a milestone:** `git tag <tag-name>` (e.g. `pre-reorg`)
+- **Verify commit author emails:** `git log --format="%h %an <%ae>" -n 10`
