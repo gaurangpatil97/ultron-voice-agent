@@ -1,0 +1,42 @@
+# Ultron Voice -- Attempt 2 configuration
+# Pipeline: text -> Kokoro-82M (neural TTS) -> RVC v2 (Hazza1/UltronV1) -> audio file
+
+# Kokoro is a real neural TTS model (not a classic formant/concatenative
+# engine like Attempt 1 used) -- much more natural raw speech for RVC's
+# HuBERT content encoder to work from. Fallbacks (pyttsx3/espeak-ng/pico/
+# flite) are kept for comparison/redundancy; see src/tts_engine.py.
+tts_engine: kokoro
+
+tts_engine_options:
+  kokoro:
+    voice: am_michael   # see `python generate.py --list-voices`; am_* / bm_* are male
+    speed: 1.0
+    lang: en-us
+  pyttsx3:
+    rate: 145
+  espeak-ng:
+    voice: en-us
+    speed: 140
+    pitch: 15
+  pico:
+    lang: en-US
+  flite:
+    voice: rms
+
+# RVC v2 voice-conversion settings (Hazza1/UltronV1 model).
+rvc:
+  # Semitone shift applied to the extracted pitch curve before conversion.
+  # -7 was derived by measuring the real Ultron source audio you supplied
+  # (assets/ultron_source.wav -> median F0 ~77 Hz across several monologue
+  # stretches) against Kokoro's am_michael raw output (median F0 ~116 Hz),
+  # then confirmed by re-measuring the actual RVC output at a few candidate
+  # shifts -- see README "How pitch was tuned". Re-tune if you change voice.
+  pitch: -7
+  index_rate: 0.75
+  protect: 0.33
+  f0_method: rmvpe
+
+# Optional: blend in a small algorithmic room reverb after conversion.
+post_reverb_mix: 0.0
+
+output_dir: output

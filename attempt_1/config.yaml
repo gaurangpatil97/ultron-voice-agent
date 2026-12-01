@@ -1,0 +1,50 @@
+# Ultron Voice -- Phase 1 configuration
+# Pipeline: text -> tts_engine -> RVC v2 (Hazza1/UltronV1) -> audio file
+
+# Which offline TTS engine generates the raw speech that gets fed into the
+# voice-conversion model. pico and flite (concatenative, built from real
+# recorded speech units) feed RVC's HuBERT content encoder cleaner audio
+# than espeak-ng's pure formant synthesis, so pico is the default -- but try
+# the others, this is exactly the kind of thing that's worth listening to.
+#   pico      (recommended default -- Linux: apt install libttspico-utils)
+#   flite     (Linux: apt install flite; voices: kal, kal16, awb, rms, slt)
+#   espeak-ng (Linux: apt install espeak-ng)
+#   pyttsx3   (cross-platform: SAPI5 on Windows / NSSpeechSynthesizer on macOS)
+tts_engine: pico
+
+tts_engine_options:
+  pico:
+    lang: en-US
+  flite:
+    voice: rms
+  espeak-ng:
+    voice: en-us
+    speed: 140
+    pitch: 15
+  pyttsx3:
+    rate: 145
+
+# RVC v2 voice-conversion settings (Hazza1/UltronV1 model).
+rvc:
+  # Semitone shift applied to the extracted pitch curve before conversion.
+  # 0 is the standard default for a male TTS voice -> male target model;
+  # only shift if your chosen TTS voice sits in a very different register.
+  pitch: 0
+  # How much of the trained voice's timbre (via its retrieval index) blends
+  # into the output vs. relying purely on the network's raw prediction.
+  # 0 = index unused, 1 = fully retrieval-driven. 0.75 is a solid default.
+  index_rate: 0.75
+  # Protects unvoiced consonants (s, f, k...) from pitch-conditioning
+  # artifacts. 0.33 is RVC's own recommended default; raise toward 0.5 if
+  # consonants sound smeared, lower toward 0 if the voice sounds too "flat".
+  protect: 0.33
+  # Pitch extraction algorithm. rmvpe is the modern default (best quality,
+  # handles a wide range robustly). "pm" is a much faster/cruder fallback.
+  f0_method: rmvpe
+
+# Optional: blend in a small algorithmic room reverb after conversion.
+# 0 = off (default -- judge the raw cloned voice first). ~0.12-0.25 adds a
+# subtle sense of space if you want it. See src/post_fx.py.
+post_reverb_mix: 0.0
+
+output_dir: output

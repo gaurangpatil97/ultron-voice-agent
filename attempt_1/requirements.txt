@@ -1,0 +1,18 @@
+# base project
+soundfile>=0.12
+numpy>=1.26,<2.3
+scipy>=1.10
+pyyaml>=6.0
+
+# TTS engines (pico/flite/espeak-ng are system binaries, not pip packages --
+# see README "Setup"; pyttsx3 is the cross-platform fallback)
+pyttsx3>=2.90
+
+# RVC v2 voice conversion (rvc_engine/)
+torch>=2.4
+transformers>=4.49,<5.17
+librosa>=0.10
+faiss-cpu>=1.8
+praat-parselmouth>=0.4.5
+av>=11.0
+ffmpeg-python>=0.2
