@@ -140,7 +140,7 @@ body {
   width: 100%;
   height: 100dvh;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 38%, #041018 0%, #010407 58%, #000103 100%);
+  background: #000103;
 }
 
 .hologram-layer {

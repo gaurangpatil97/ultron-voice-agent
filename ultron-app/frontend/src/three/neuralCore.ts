@@ -6,6 +6,20 @@ export interface HaloCloudData {
   bands: Float32Array;
 }
 
+export interface SurfaceDataPoints {
+  positions: Float32Array;
+  dirs: Float32Array;
+  radialOffsets: Float32Array;
+  seeds: Float32Array;
+}
+
+export interface SurfaceDataTicks {
+  positions: Float32Array;
+  dirs: Float32Array;
+  radialOffsets: Float32Array;
+  seeds: Float32Array;
+}
+
 export interface FilamentNetworkData {
   positions: Float32Array;
   pathDists: Float32Array;
@@ -21,7 +35,7 @@ function randomUnitVector(out = new THREE.Vector3()): THREE.Vector3 {
 }
 
 /**
- * Sparse spherical halo dots scattered loosely around the neural core.
+ * Sparse spherical halo specks scattered loosely outside the neural core.
  */
 export function buildHaloCloud(
   count: number,
@@ -55,8 +69,97 @@ export function buildHaloCloud(
 }
 
 /**
- * Procedurally grows prominent branching neural/lightning filaments from the
- * core outward toward the torn membrane shells.
+ * Tiny data points sampled on and slightly hovering off a membrane shell.
+ * Vertex shader displaces them with the exact same surface height/tear field.
+ */
+export function buildSurfaceDataPoints(count: number, baseRadius: number): SurfaceDataPoints {
+  const positions = new Float32Array(count * 3);
+  const dirs = new Float32Array(count * 3);
+  const radialOffsets = new Float32Array(count);
+  const seeds = new Float32Array(count);
+  const d = new THREE.Vector3();
+
+  for (let i = 0; i < count; i++) {
+    randomUnitVector(d);
+    // ~75% hug the surface closely, ~25% float slightly above/below the sheet
+    const hover = Math.random() < 0.75 ? (Math.random() - 0.5) * 0.018 : (Math.random() - 0.35) * 0.075;
+
+    positions[i * 3] = d.x * baseRadius;
+    positions[i * 3 + 1] = d.y * baseRadius;
+    positions[i * 3 + 2] = d.z * baseRadius;
+
+    dirs[i * 3] = d.x;
+    dirs[i * 3 + 1] = d.y;
+    dirs[i * 3 + 2] = d.z;
+
+    radialOffsets[i] = hover;
+    seeds[i] = Math.random();
+  }
+
+  return { positions, dirs, radialOffsets, seeds };
+}
+
+/**
+ * Short vector line fragments (tangent micro-dashes and occasional normal ticks)
+ * sampled on and around a membrane shell so it reads as dense projected data.
+ */
+export function buildSurfaceDataTicks(count: number, baseRadius: number): SurfaceDataTicks {
+  const positions = new Float32Array(count * 2 * 3);
+  const dirs = new Float32Array(count * 2 * 3);
+  const radialOffsets = new Float32Array(count * 2);
+  const seeds = new Float32Array(count * 2);
+
+  const dA = new THREE.Vector3();
+  const dB = new THREE.Vector3();
+  const tangent = new THREE.Vector3();
+
+  for (let i = 0; i < count; i++) {
+    randomUnitVector(dA);
+    randomUnitVector(tangent);
+    tangent.addScaledVector(dA, -tangent.dot(dA)).normalize();
+
+    const seed = Math.random();
+    const isRadialTick = Math.random() < 0.22;
+    const hoverA = (Math.random() - 0.4) * 0.032;
+    let hoverB = hoverA;
+
+    if (isRadialTick) {
+      // Short normal/depth tick jutting slightly outward from the membrane
+      dB.copy(dA);
+      hoverB = hoverA + (0.018 + Math.random() * 0.032);
+    } else {
+      // Short tangential vector dash wrapped along the shell surface
+      const arcAngle = 0.022 + Math.random() * 0.048;
+      dB.copy(dA).addScaledVector(tangent, arcAngle).normalize();
+    }
+
+    const v0 = i * 6;
+    positions[v0] = dA.x * baseRadius;
+    positions[v0 + 1] = dA.y * baseRadius;
+    positions[v0 + 2] = dA.z * baseRadius;
+    positions[v0 + 3] = dB.x * baseRadius;
+    positions[v0 + 4] = dB.y * baseRadius;
+    positions[v0 + 5] = dB.z * baseRadius;
+
+    dirs[v0] = dA.x;
+    dirs[v0 + 1] = dA.y;
+    dirs[v0 + 2] = dA.z;
+    dirs[v0 + 3] = dB.x;
+    dirs[v0 + 4] = dB.y;
+    dirs[v0 + 5] = dB.z;
+
+    radialOffsets[i * 2] = hoverA;
+    radialOffsets[i * 2 + 1] = hoverB;
+    seeds[i * 2] = seed;
+    seeds[i * 2 + 1] = seed;
+  }
+
+  return { positions, dirs, radialOffsets, seeds };
+}
+
+/**
+ * Procedurally grows internal branching neural/lightning filaments from the
+ * core outward inside the membrane volume.
  */
 export function buildFilamentNetwork(
   rootCount: number,
@@ -88,7 +191,6 @@ export function buildFilamentNetwork(
       const t0 = THREE.MathUtils.lerp(startDistNorm, endDistNorm, s / steps);
       const t1 = THREE.MathUtils.lerp(startDistNorm, endDistNorm, (s + 1) / steps);
 
-      // Curved internal synaptic pathways rather than straight radial spikes
       randomUnitVector(tangent);
       tangent.addScaledVector(dir, -tangent.dot(dir)).normalize();
       const jitterStrength = depth === 0 ? 0.44 : depth === 1 ? 0.56 : 0.64;
@@ -100,7 +202,6 @@ export function buildFilamentNetwork(
       }
 
       const next = pos.clone().addScaledVector(dir, stepLen);
-      // Clamp strictly within maxRadius so wiring stays nested inside the membranes
       if (next.length() > maxRadius) {
         next.setLength(maxRadius);
       }
@@ -113,7 +214,7 @@ export function buildFilamentNetwork(
       pos.copy(next);
 
       const canFork = depth < maxDepth && s >= 2 && s < steps - 1;
-      const forkChance = depth === 0 ? 0.30 : 0.22;
+      const forkChance = depth === 0 ? 0.3 : 0.22;
       if (canFork && Math.random() < forkChance) {
         const forkTangent = randomUnitVector().addScaledVector(dir, -0.2).normalize();
         const childDir = dir.clone().lerp(forkTangent, 0.6).normalize();
