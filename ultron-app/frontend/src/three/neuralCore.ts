@@ -68,7 +68,7 @@ export function buildFilamentNetwork(
   const branchIds: number[] = [];
   const depths: number[] = [];
 
-  const maxDepth = 3;
+  const maxDepth = 2;
 
   function growBranch(
     startPos: THREE.Vector3,
@@ -88,18 +88,22 @@ export function buildFilamentNetwork(
       const t0 = THREE.MathUtils.lerp(startDistNorm, endDistNorm, s / steps);
       const t1 = THREE.MathUtils.lerp(startDistNorm, endDistNorm, (s + 1) / steps);
 
-      // Sharp organic neural/lightning bends
+      // Curved internal synaptic pathways rather than straight radial spikes
       randomUnitVector(tangent);
       tangent.addScaledVector(dir, -tangent.dot(dir)).normalize();
-      const jitterStrength = depth === 0 ? 0.36 : depth === 1 ? 0.48 : 0.58;
+      const jitterStrength = depth === 0 ? 0.44 : depth === 1 ? 0.56 : 0.64;
       dir.addScaledVector(tangent, jitterStrength).normalize();
 
       if (pos.lengthSq() > 1e-4) {
         const radial = pos.clone().normalize();
-        dir.lerp(radial, 0.24).normalize();
+        dir.lerp(radial, 0.11).normalize();
       }
 
       const next = pos.clone().addScaledVector(dir, stepLen);
+      // Clamp strictly within maxRadius so wiring stays nested inside the membranes
+      if (next.length() > maxRadius) {
+        next.setLength(maxRadius);
+      }
 
       positions.push(pos.x, pos.y, pos.z, next.x, next.y, next.z);
       pathDists.push(t0, t1);
@@ -109,12 +113,12 @@ export function buildFilamentNetwork(
       pos.copy(next);
 
       const canFork = depth < maxDepth && s >= 2 && s < steps - 1;
-      const forkChance = depth === 0 ? 0.34 : depth === 1 ? 0.28 : 0.18;
+      const forkChance = depth === 0 ? 0.30 : 0.22;
       if (canFork && Math.random() < forkChance) {
-        const forkTangent = randomUnitVector().addScaledVector(dir, -0.25).normalize();
-        const childDir = dir.clone().lerp(forkTangent, 0.56).normalize();
-        const remainingNorm = Math.min(1.0, t1 + (1.0 - t1) * (0.68 + 0.32 * Math.random()));
-        const childSteps = Math.max(4, Math.floor(steps * 0.68));
+        const forkTangent = randomUnitVector().addScaledVector(dir, -0.2).normalize();
+        const childDir = dir.clone().lerp(forkTangent, 0.6).normalize();
+        const remainingNorm = Math.min(1.0, t1 + (1.0 - t1) * (0.62 + 0.3 * Math.random()));
+        const childSteps = Math.max(4, Math.floor(steps * 0.65));
         growBranch(pos, childDir, t1, remainingNorm, childSteps, depth + 1, branchSeed);
       }
     }

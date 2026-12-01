@@ -33,42 +33,79 @@ import type { AudioLevels } from "../lib/types";
 /** Switch between the spherical "neural" digital brain and legacy "humanoid" figure. */
 export const HOLOGRAM_MODE: "neural" | "humanoid" = "neural";
 
-// ---- Density & Geometry Budgets ----
-export const HALO_PARTICLE_COUNT = 650; // sparse, faint ambient dots
-export const HALO_INNER_RADIUS = 0.44;
-export const HALO_OUTER_RADIUS = 1.02;
-export const MEMBRANE_SUBDIVISIONS = 5; // smooth 10k-vert shells so wisps have zero polygon faceting
-export const FILAMENT_ROOT_COUNT = 36;
-export const FILAMENT_STEPS_PER_BRANCH = 12;
-export const FILAMENT_MAX_RADIUS = 0.72;
-export const ARC_POOL_SIZE = 7;
+/** Per-layer visibility switches for diagnostic inspection (all enabled by default). */
+export const LAYER_VISIBILITY = {
+  halo: true,
+  membranes: true,
+  core: true,
+  filaments: true,
+  arcs: true,
+} as const;
+
+// ---- Membrane Shape, Tearing & Fold Constants ----
+/** Base discard threshold (~0.04 tears away ~55% of inner shells; higher = more empty space). */
+export const MEMBRANE_DISCARD_THRESHOLD = 0.04;
+/** Extra-sparse discard threshold on the outer shell (~68-72% torn away for wide interior gaps). */
+export const OUTER_SHELL_DISCARD_THRESHOLD = 0.14;
+/** Spatial noise frequency for membrane folds (lower = fewer, larger crumpled sheets). */
+export const MEMBRANE_FOLD_FREQUENCY = 1.22;
+/** Radial displacement amplitude on the outer shell so ragged sheets jut past a clean sphere. */
+export const OUTER_SHELL_DISPLACEMENT = 0.22;
+export const MEMBRANE_SUBDIVISIONS = 5;
+
+// ---- Internal Filaments & Outer Halo Budgets ----
+export const FILAMENT_ROOT_COUNT = 22;
+export const FILAMENT_STEPS_PER_BRANCH = 9;
+export const FILAMENT_MAX_RADIUS = 0.56;
+/** Baseline opacity/brightness of internal branching filaments seen through shell gaps. */
+export const FILAMENT_BRIGHTNESS = 0.52;
+
+export const HALO_PARTICLE_COUNT = 580;
+export const HALO_INNER_RADIUS = 0.78;
+export const HALO_OUTER_RADIUS = 1.24;
+
+export const ARC_POOL_SIZE = 8;
 export const ARC_MAIN_SEGMENTS = 14;
 export const ARC_FORK_SEGMENTS = 6;
 
 // ---- Glow & Post-Processing Strength ----
-// High threshold ensures ONLY the core, filament pulses, and electric arcs bloom;
-// membrane wisps and halo dots stay dark/crisp without milky washout.
 export const BLOOM_STRENGTH = 0.56;
-export const BLOOM_RADIUS = 0.38;
-export const BLOOM_THRESHOLD = 0.74;
-export const CORE_GLOW_STRENGTH = 1.45;
-export const MEMBRANE_GLOW_STRENGTH = 0.85;
-export const FILAMENT_GLOW_STRENGTH = 1.28;
-export const HALO_GLOW_STRENGTH = 0.75;
-export const ARC_GLOW_STRENGTH = 1.15;
+export const BLOOM_RADIUS = 0.36;
+export const BLOOM_THRESHOLD = 0.76;
+export const CORE_GLOW_STRENGTH = 1.55;
+export const MEMBRANE_GLOW_STRENGTH = 1.08;
+export const FILAMENT_GLOW_STRENGTH = 1.22;
+export const HALO_GLOW_STRENGTH = 1.05;
+export const ARC_GLOW_STRENGTH = 1.2;
 
-// ---- Rotation & Animation Speeds ----
-export const GLOBAL_ROTATION_SPEED = 1.0;
-export const MEMBRANE_CHURN_SPEED = 0.38;
-export const HALO_DRIFT_SPEED = 0.28;
-export const FILAMENT_PULSE_SPEED = 0.52;
+// ---- Slow, Heavy Motion & Per-Shell Rotation Speeds ----
+export const GLOBAL_ROTATION_SPEED = 0.75;
+/** Per-shell angular speeds (rad/s) on distinct tilted axes for layered parallax depth. */
+export const MEMBRANE_ROTATION_SPEEDS: readonly [number, number, number] = [0.095, -0.068, 0.044];
+export const MEMBRANE_CHURN_SPEED = 0.18;
+export const HALO_DRIFT_SPEED = 0.16;
+export const FILAMENT_PULSE_SPEED = 0.42;
+
+// ---- Idle vs. Speaking State Multipliers ----
+export const IDLE_INTENSITY_MULTIPLIER = 1.0;
+export const SPEAKING_INTENSITY_MULTIPLIER = 1.85;
+export const SPEAKING_CORE_SCALE_BOOST = 0.95;
+export const SPEAKING_CORE_GLOW_BOOST = 1.55;
+export const SPEAKING_MEMBRANE_CHURN_MULTIPLIER = 2.7;
+export const SPEAKING_MEMBRANE_DISPLACE_BOOST = 0.75;
+export const SPEAKING_PULSE_SPEED_MULTIPLIER = 3.4;
+export const SPEAKING_PULSE_GLOW_BOOST = 1.8;
+export const SPEAKING_ARC_RATE_MULTIPLIER = 7.5;
+
+/** Vertical world offset elevating the hero sphere cleanly above the centered bottom chat. */
+export const HOLOGRAM_VERTICAL_OFFSET = 0.26;
 
 // ---- Palette ----
-const DEEP_CYAN = new THREE.Color(0x0b4c68);
+const DEEP_CYAN = new THREE.Color(0x0d5675);
 const CYAN = new THREE.Color(0x5ce1ff);
 const HOT_CYAN_WHITE = new THREE.Color(0xeafcff);
 
-// ---- 3 Wispy, Torn Nested Membrane Shells ----
+// ---- 3 Torn, Crumpled Spherical Membrane Shells ----
 interface MembraneSpec {
   radius: number;
   noiseScale: number;
@@ -83,36 +120,36 @@ interface MembraneSpec {
 
 const MEMBRANE_LAYERS: readonly MembraneSpec[] = [
   {
-    radius: 0.39,
-    noiseScale: 3.4,
-    baseDisplace: 0.065,
-    tearThreshold: 0.04,
-    opacity: 0.52,
-    fresnelPower: 6.0,
-    axis: [0.38, 1.0, 0.22],
-    rotSpeed: 0.14,
+    radius: 0.40,
+    noiseScale: MEMBRANE_FOLD_FREQUENCY * 1.18,
+    baseDisplace: OUTER_SHELL_DISPLACEMENT * 0.38,
+    tearThreshold: MEMBRANE_DISCARD_THRESHOLD,
+    opacity: 0.56,
+    fresnelPower: 5.2,
+    axis: [0.42, 0.9, 0.15],
+    rotSpeed: MEMBRANE_ROTATION_SPEEDS[0],
     seedOffset: 1.9,
   },
   {
-    radius: 0.56,
-    noiseScale: 2.85,
-    baseDisplace: 0.085,
-    tearThreshold: 0.03,
-    opacity: 0.46,
-    fresnelPower: 6.5,
-    axis: [-0.62, 0.74, 0.34],
-    rotSpeed: -0.095,
+    radius: 0.57,
+    noiseScale: MEMBRANE_FOLD_FREQUENCY * 1.0,
+    baseDisplace: OUTER_SHELL_DISPLACEMENT * 0.62,
+    tearThreshold: MEMBRANE_DISCARD_THRESHOLD + 0.04,
+    opacity: 0.60,
+    fresnelPower: 5.0,
+    axis: [-0.75, 0.55, 0.36],
+    rotSpeed: MEMBRANE_ROTATION_SPEEDS[1],
     seedOffset: 6.4,
   },
   {
-    radius: 0.72,
-    noiseScale: 2.35,
-    baseDisplace: 0.105,
-    tearThreshold: 0.05,
-    opacity: 0.38,
-    fresnelPower: 7.0,
-    axis: [0.24, -0.5, 0.84],
-    rotSpeed: 0.068,
+    radius: 0.73,
+    noiseScale: MEMBRANE_FOLD_FREQUENCY * 0.84,
+    baseDisplace: OUTER_SHELL_DISPLACEMENT,
+    tearThreshold: OUTER_SHELL_DISCARD_THRESHOLD,
+    opacity: 0.66,
+    fresnelPower: 4.6,
+    axis: [0.18, -0.68, 0.71],
+    rotSpeed: MEMBRANE_ROTATION_SPEEDS[2],
     seedOffset: 12.1,
   },
 ];
@@ -154,16 +191,19 @@ export class UltronHologram {
   private rig: THREE.Group;
 
   // Neural mode state
+  private haloPoints: THREE.Points | null = null;
   private haloMaterial: THREE.ShaderMaterial | null = null;
   private membranes: MembraneRuntime[] = [];
   private innerCoreMesh: THREE.Mesh | null = null;
   private innerCoreMaterial: THREE.ShaderMaterial | null = null;
   private coronaMesh: THREE.Mesh | null = null;
   private coronaMaterial: THREE.ShaderMaterial | null = null;
+  private filamentLines: THREE.LineSegments | null = null;
   private filamentMaterial: THREE.ShaderMaterial | null = null;
   private arcs: ArcRuntime[] = [];
+  private membranePhase = 0;
   private pulsePhase = 0;
-  private nextArcCooldown = 0.8;
+  private nextArcCooldown = 1.4;
 
   // Humanoid fallback mode state
   private humanoidParticleMaterial: THREE.ShaderMaterial | null = null;
@@ -185,6 +225,7 @@ export class UltronHologram {
     this.container = container;
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    this.renderer.debug.checkShaderErrors = true;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setClearColor(0x000103, 1);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -199,10 +240,9 @@ export class UltronHologram {
     this.scene.add(this.rig);
 
     if (HOLOGRAM_MODE === "neural") {
-      // Framed dead-center horizontally, occupying ~48-52% of viewport height
-      this.camera.position.set(0, 0.0, 4.65);
-      this.camera.lookAt(0, 0.0, 0);
-      this.rig.position.set(0, 0.04, 0);
+      this.camera.position.set(0, 0.04, 4.85);
+      this.camera.lookAt(0, -0.02, 0);
+      this.rig.position.set(0, HOLOGRAM_VERTICAL_OFFSET, 0);
       this.initNeuralCore();
     } else {
       this.camera.position.set(0, 1.02, 4.6);
@@ -225,14 +265,41 @@ export class UltronHologram {
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
 
+    (window as unknown as { __ultronSetLayers?: (vis: Partial<typeof LAYER_VISIBILITY>) => void }).__ultronSetLayers = (
+      vis
+    ) => {
+      this.setLayerVisibility(vis);
+    };
+
     this.renderer.setAnimationLoop(() => this.tick());
+  }
+
+  public setLayerVisibility(vis: Partial<Record<keyof typeof LAYER_VISIBILITY, boolean>>) {
+    if (vis.halo !== undefined && this.haloPoints) {
+      this.haloPoints.visible = vis.halo;
+    }
+    if (vis.membranes !== undefined) {
+      for (const m of this.membranes) m.mesh.visible = vis.membranes;
+    }
+    if (vis.core !== undefined) {
+      if (this.innerCoreMesh) this.innerCoreMesh.visible = vis.core;
+      if (this.coronaMesh) this.coronaMesh.visible = vis.core;
+    }
+    if (vis.filaments !== undefined && this.filamentLines) {
+      this.filamentLines.visible = vis.filaments;
+    }
+    if (vis.arcs !== undefined) {
+      for (const a of this.arcs) {
+        a.lines.visible = vis.arcs && a.active;
+      }
+    }
   }
 
   /* ------------------------------------------------------------------------
    * NEURAL CORE INITIALIZATION
    * ------------------------------------------------------------------------ */
   private initNeuralCore() {
-    // 1. OUTER HALO: small, sparse, faint cyan dots
+    // 1. OUTER HALO: faint cyan specks drifting outside the ragged sphere
     const haloData = buildHaloCloud(HALO_PARTICLE_COUNT, HALO_INNER_RADIUS, HALO_OUTER_RADIUS);
     const haloGeom = new THREE.BufferGeometry();
     haloGeom.setAttribute("position", new THREE.BufferAttribute(haloData.positions.slice(), 3));
@@ -257,9 +324,12 @@ export class UltronHologram {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    this.rig.add(new THREE.Points(haloGeom, this.haloMaterial));
+    this.haloPoints = new THREE.Points(haloGeom, this.haloMaterial);
+    this.haloPoints.frustumCulled = false;
+    this.haloPoints.visible = LAYER_VISIBILITY.halo;
+    this.rig.add(this.haloPoints);
 
-    // 2. MEMBRANE LAYERS: 3 wispy, torn shells with thin cyan crease lines
+    // 2. MEMBRANE LAYERS: 3 torn, ragged spherical shells with larger crumpled sheets
     for (const spec of MEMBRANE_LAYERS) {
       const geom = new THREE.IcosahedronGeometry(spec.radius, MEMBRANE_SUBDIVISIONS);
       const mat = new THREE.ShaderMaterial({
@@ -269,7 +339,7 @@ export class UltronHologram {
           uTime: { value: 0 },
           uNoiseScale: { value: spec.noiseScale },
           uDisplaceAmp: { value: spec.baseDisplace },
-          uChurnSpeed: { value: MEMBRANE_CHURN_SPEED },
+          uChurnSpeed: { value: 1.0 }, // phase rate driven smoothly by this.membranePhase
           uSeedOffset: { value: spec.seedOffset },
           uTearThreshold: { value: spec.tearThreshold },
           uDeepColor: { value: DEEP_CYAN },
@@ -285,6 +355,8 @@ export class UltronHologram {
       });
 
       const mesh = new THREE.Mesh(geom, mat);
+      mesh.frustumCulled = false;
+      mesh.visible = LAYER_VISIBILITY.membranes;
       mesh.rotation.set(spec.seedOffset * 0.7, spec.seedOffset * 1.1, spec.seedOffset * 0.4);
       this.rig.add(mesh);
 
@@ -298,8 +370,8 @@ export class UltronHologram {
       });
     }
 
-    // 3A. CORE: small white-hot pinpoint center + tight cyan corona
-    const innerCoreGeom = new THREE.IcosahedronGeometry(0.036, 3);
+    // 3A. CORE: white-hot central nucleus + tight cyan corona
+    const innerCoreGeom = new THREE.IcosahedronGeometry(0.038, 3);
     this.innerCoreMaterial = new THREE.ShaderMaterial({
       vertexShader: NEURAL_CORE_VERTEX_SHADER,
       fragmentShader: NEURAL_CORE_FRAGMENT_SHADER,
@@ -314,9 +386,10 @@ export class UltronHologram {
       blending: THREE.AdditiveBlending,
     });
     this.innerCoreMesh = new THREE.Mesh(innerCoreGeom, this.innerCoreMaterial);
+    this.innerCoreMesh.visible = LAYER_VISIBILITY.core;
     this.rig.add(this.innerCoreMesh);
 
-    const coronaGeom = new THREE.IcosahedronGeometry(0.11, 3);
+    const coronaGeom = new THREE.IcosahedronGeometry(0.115, 3);
     this.coronaMaterial = new THREE.ShaderMaterial({
       vertexShader: NEURAL_CORE_VERTEX_SHADER,
       fragmentShader: NEURAL_CORE_FRAGMENT_SHADER,
@@ -331,9 +404,10 @@ export class UltronHologram {
       blending: THREE.AdditiveBlending,
     });
     this.coronaMesh = new THREE.Mesh(coronaGeom, this.coronaMaterial);
+    this.coronaMesh.visible = LAYER_VISIBILITY.core;
     this.rig.add(this.coronaMesh);
 
-    // 3B. FILAMENTS: primary visible neural tree + bright outward pulses
+    // 3B. FILAMENTS: internal branching wiring clearly visible through shell gaps
     const filData = buildFilamentNetwork(
       FILAMENT_ROOT_COUNT,
       FILAMENT_STEPS_PER_BRANCH,
@@ -355,15 +429,18 @@ export class UltronHologram {
         uColor: { value: CYAN },
         uHotColor: { value: HOT_CYAN_WHITE },
         uPulsePhase: { value: 0 },
-        uPulseIntensity: { value: 0.7 },
-        uBaseOpacity: { value: 0.5 },
+        uPulseIntensity: { value: 0.75 },
+        uBaseOpacity: { value: FILAMENT_BRIGHTNESS },
         uGlowStrength: { value: FILAMENT_GLOW_STRENGTH },
       },
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    this.rig.add(new THREE.LineSegments(filGeom, this.filamentMaterial));
+    this.filamentLines = new THREE.LineSegments(filGeom, this.filamentMaterial);
+    this.filamentLines.frustumCulled = false;
+    this.filamentLines.visible = LAYER_VISIBILITY.filaments;
+    this.rig.add(this.filamentLines);
 
     // 4. ARCS: pre-allocated pool of jagged electric bolts
     const totalArcSegments = ARC_MAIN_SEGMENTS + ARC_FORK_SEGMENTS;
@@ -383,6 +460,7 @@ export class UltronHologram {
       });
 
       const lines = new THREE.LineSegments(geom, mat);
+      lines.frustumCulled = false;
       lines.visible = false;
       this.rig.add(lines);
 
@@ -497,15 +575,12 @@ export class UltronHologram {
     this.camera.aspect = aspect;
 
     if (HOLOGRAM_MODE === "neural") {
-      // At z = 4.65 (38deg FOV), visible height is ~3.20 units, so outer shell
-      // diameter (~1.60 units) sits cleanly at ~50% of viewport height, dead-center.
-      const zDist = aspect < 1.05 ? 4.65 / Math.max(0.45, aspect * 0.95) : 4.65;
-      this.camera.position.set(0, 0.0, zDist);
-      this.camera.lookAt(0, 0.0, 0);
+      const zDist = aspect < 1.05 ? 4.85 / Math.max(0.45, aspect * 0.95) : 4.85;
+      this.camera.position.set(0, 0.04, zDist);
+      this.camera.lookAt(0, -0.02, 0);
     }
 
     this.camera.updateProjectionMatrix();
-    // Pass updateStyle=true so CSS width/height match container even when devicePixelRatio > 1
     this.renderer.setSize(w, h, true);
     this.composer.setSize(w, h);
   }
@@ -519,13 +594,14 @@ export class UltronHologram {
   }
 
   private triggerArc(energy: number) {
+    if (!LAYER_VISIBILITY.arcs) return;
     const slot = this.arcs.find((a) => !a.active) ?? this.arcs[0];
     if (!slot) return;
 
     const fromCore = Math.random() < 0.5;
-    const startR = fromCore ? 0.04 : 0.35 + Math.random() * 0.25;
-    const endR = 0.78 + Math.random() * 0.26 + energy * 0.22;
-    const jaggedness = 0.065 + energy * 0.065;
+    const startR = fromCore ? 0.05 : 0.38 + Math.random() * 0.25;
+    const endR = 0.82 + Math.random() * 0.28 + energy * 0.26;
+    const jaggedness = 0.065 + energy * 0.075;
 
     writeJaggedArcSegments(
       slot.positionsAttr.array as Float32Array,
@@ -538,9 +614,9 @@ export class UltronHologram {
     slot.positionsAttr.needsUpdate = true;
 
     slot.age = 0;
-    slot.lifetime = 0.1 + Math.random() * 0.13;
-    slot.peakOpacity = Math.min(1.0, (0.55 + energy * 0.55) * ARC_GLOW_STRENGTH);
-    slot.material.color.copy(energy > 0.65 ? HOT_CYAN_WHITE : CYAN);
+    slot.lifetime = 0.11 + Math.random() * 0.14;
+    slot.peakOpacity = Math.min(1.0, (0.55 + energy * 0.6) * ARC_GLOW_STRENGTH);
+    slot.material.color.copy(energy > 0.55 ? HOT_CYAN_WHITE : CYAN);
     slot.material.opacity = slot.peakOpacity;
     slot.lines.visible = true;
     slot.active = true;
@@ -551,12 +627,12 @@ export class UltronHologram {
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const t = this.clock.elapsedTime;
 
-    const lerpSpeed = Math.min(1, 12 * dt);
+    const lerpSpeed = Math.min(1, 10 * dt);
     this.levels.bass += (this.targetLevels.bass - this.levels.bass) * lerpSpeed;
     this.levels.mid += (this.targetLevels.mid - this.levels.mid) * lerpSpeed;
     this.levels.treble += (this.targetLevels.treble - this.levels.treble) * lerpSpeed;
     this.levels.amplitude += (this.targetLevels.amplitude - this.levels.amplitude) * lerpSpeed;
-    this.speaking += (this.targetSpeaking - this.speaking) * Math.min(1, 6 * dt);
+    this.speaking += (this.targetSpeaking - this.speaking) * Math.min(1, 5.5 * dt);
 
     if (HOLOGRAM_MODE === "neural") {
       this.tickNeural(dt, t);
@@ -568,13 +644,16 @@ export class UltronHologram {
   }
 
   private tickNeural(dt: number, t: number) {
-    const amp = this.levels.amplitude * this.speaking;
-    const bass = this.levels.bass * this.speaking;
-    const treble = this.levels.treble * this.speaking;
+    const speakDrive = this.speaking * SPEAKING_INTENSITY_MULTIPLIER;
+    const amp = this.levels.amplitude * speakDrive;
+    const bass = this.levels.bass * speakDrive;
+    const treble = this.levels.treble * speakDrive;
 
-    const idleBreath = 0.5 + 0.5 * Math.sin(t * 1.15);
+    // Calm, slow breathing when idle
+    const idleBreath = 0.5 + 0.5 * Math.sin(t * 0.9);
+    const idleScale = IDLE_INTENSITY_MULTIPLIER;
 
-    // 1. Halo dots (treble -> shimmer/twinkle)
+    // 1. Halo specks (faint drifting specks outside sphere; treble -> twinkle)
     if (this.haloMaterial) {
       const hu = this.haloMaterial.uniforms;
       hu.uTime.value = t;
@@ -583,48 +662,77 @@ export class UltronHologram {
       hu.uSpeaking.value = this.speaking;
     }
 
-    // 2. Wispy torn membrane shells (amplitude -> displacement churn)
+    // 2. Torn membrane shells (slow multi-axis sliding at idle; obvious heavy churn when speaking)
+    const churnRate =
+      MEMBRANE_CHURN_SPEED *
+      idleScale *
+      (1.0 + this.speaking * (SPEAKING_MEMBRANE_CHURN_MULTIPLIER - 1.0) * (0.45 + 0.85 * this.levels.amplitude));
+    this.membranePhase += dt * churnRate;
+
     for (const m of this.membranes) {
-      m.mesh.rotateOnAxis(m.axis, dt * m.rotSpeed * GLOBAL_ROTATION_SPEED * (1 + 0.5 * amp));
+      const rotBoost = 1.0 + this.speaking * (0.55 + 0.85 * this.levels.amplitude);
+      m.mesh.rotateOnAxis(m.axis, dt * m.rotSpeed * GLOBAL_ROTATION_SPEED * rotBoost);
       const mu = m.material.uniforms;
-      mu.uTime.value = t + amp * 0.22;
-      mu.uDisplaceAmp.value = m.baseDisplace * (1.0 + 0.08 * idleBreath + 0.85 * amp);
-      mu.uOpacity.value = m.baseOpacity * (0.94 + 0.06 * idleBreath + 0.35 * amp);
+      mu.uTime.value = this.membranePhase;
+      mu.uDisplaceAmp.value =
+        m.baseDisplace * (1.0 + 0.06 * idleBreath + SPEAKING_MEMBRANE_DISPLACE_BOOST * amp);
+      mu.uOpacity.value = m.baseOpacity * idleScale * (0.94 + 0.06 * idleBreath + 0.25 * amp);
     }
 
-    // 3A. Pinpoint core + tight cyan aura (amplitude -> core brightness/size; idle -> calm breath)
-    const coreScale = 1.0 + 0.1 * idleBreath + 0.65 * amp;
-    const coreEnergy = CORE_GLOW_STRENGTH * (0.85 + 0.15 * idleBreath + 1.1 * amp);
+    // 3A. White-hot core + tight cyan aura (calm at idle; unmistakably larger & brighter when speaking)
+    const coreScale =
+      1.0 +
+      0.08 * idleBreath +
+      this.speaking * (0.28 + SPEAKING_CORE_SCALE_BOOST * this.levels.amplitude);
+    const coreEnergy =
+      CORE_GLOW_STRENGTH *
+      idleScale *
+      (0.85 + 0.15 * idleBreath + this.speaking * (0.35 + SPEAKING_CORE_GLOW_BOOST * this.levels.amplitude));
+
     if (this.innerCoreMesh && this.innerCoreMaterial) {
       this.innerCoreMesh.scale.setScalar(coreScale);
       this.innerCoreMaterial.uniforms.uIntensity.value = coreEnergy;
     }
     if (this.coronaMesh && this.coronaMaterial) {
-      this.coronaMesh.scale.setScalar(1.0 + 0.12 * idleBreath + 0.75 * amp);
-      this.coronaMaterial.uniforms.uIntensity.value = coreEnergy * 0.8;
+      this.coronaMesh.scale.setScalar(1.0 + 0.1 * idleBreath + this.speaking * (0.35 + 1.15 * this.levels.amplitude));
+      this.coronaMaterial.uniforms.uIntensity.value = coreEnergy * 0.82;
     }
 
-    // 3B. Branching filaments + outward pulses (bass -> pulse rate & intensity)
-    this.pulsePhase += dt * FILAMENT_PULSE_SPEED * (0.55 + 2.5 * bass + 0.6 * amp);
+    // 3B. Internal filaments + outward pulses (clearly visible through gaps; rapid surges when speaking)
+    const pulseRate =
+      FILAMENT_PULSE_SPEED *
+      (0.45 * idleScale +
+        this.speaking * SPEAKING_PULSE_SPEED_MULTIPLIER * (0.35 + 0.9 * this.levels.bass + 0.35 * this.levels.amplitude));
+    this.pulsePhase += dt * pulseRate;
+
     if (this.filamentMaterial) {
       const fu = this.filamentMaterial.uniforms;
       fu.uTime.value = t;
       fu.uAmp.value = this.levels.amplitude;
       fu.uSpeaking.value = this.speaking;
       fu.uPulsePhase.value = this.pulsePhase;
-      fu.uPulseIntensity.value = 0.65 + 0.15 * idleBreath + 1.45 * bass + 0.45 * amp;
-      fu.uBaseOpacity.value = 0.46 + 0.22 * amp;
+      fu.uPulseIntensity.value =
+        (0.62 + 0.14 * idleBreath) * idleScale +
+        this.speaking * SPEAKING_PULSE_GLOW_BOOST * (0.3 + 0.95 * this.levels.bass + 0.4 * this.levels.amplitude);
+      fu.uBaseOpacity.value = FILAMENT_BRIGHTNESS * idleScale + 0.22 * amp;
     }
 
-    // 4. Jagged electric arcs (bass -> frequency & intensity)
-    this.nextArcCooldown -= dt * (1.0 + 6.8 * bass + 1.8 * this.speaking);
+    // 4. Jagged electric arcs (rare & calm at idle; frequent crackling bolts when speaking)
+    const arcDrive =
+      0.55 * idleScale +
+      this.speaking * SPEAKING_ARC_RATE_MULTIPLIER * (0.35 + 1.1 * this.levels.bass + 0.4 * this.levels.amplitude);
+    this.nextArcCooldown -= dt * arcDrive;
+
     if (this.nextArcCooldown <= 0) {
-      const energy = Math.min(1.0, 0.25 + 1.1 * bass + 0.4 * amp);
+      const energy = Math.min(
+        1.0,
+        0.22 * idleScale + this.speaking * (0.35 + 0.85 * this.levels.bass + 0.35 * this.levels.amplitude)
+      );
       this.triggerArc(energy);
-      if (bass > 0.42 && Math.random() < 0.55) {
-        this.triggerArc(energy * 0.9);
+      if (this.speaking > 0.4 && (this.levels.bass > 0.28 || Math.random() < 0.45)) {
+        this.triggerArc(energy * 0.92);
       }
-      this.nextArcCooldown = 1.1 + Math.random() * 2.1;
+      this.nextArcCooldown = 1.6 + Math.random() * 2.4;
     }
 
     for (const arc of this.arcs) {
@@ -637,14 +745,14 @@ export class UltronHologram {
         continue;
       }
       const norm = arc.age / arc.lifetime;
-      const flicker = 0.75 + 0.25 * Math.sin(arc.age * 95.0);
+      const flicker = 0.78 + 0.22 * Math.sin(arc.age * 85.0);
       arc.material.opacity = arc.peakOpacity * Math.pow(1.0 - norm, 2.2) * flicker;
     }
 
-    // Calm central levitation & slow axial drift
-    this.rig.rotation.y += dt * 0.05 * GLOBAL_ROTATION_SPEED;
-    this.rig.rotation.x = Math.sin(t * 0.17) * 0.07;
-    this.rig.position.set(0, 0.04 + Math.sin(t * 0.45) * 0.02, 0);
+    // Slow, heavy global drift elevated above the centered chat
+    this.rig.rotation.y += dt * 0.038 * GLOBAL_ROTATION_SPEED;
+    this.rig.rotation.x = Math.sin(t * 0.13) * 0.06;
+    this.rig.position.set(0, HOLOGRAM_VERTICAL_OFFSET + Math.sin(t * 0.35) * 0.018, 0);
   }
 
   private tickHumanoid(t: number) {
@@ -683,7 +791,7 @@ export class UltronHologram {
       arr[i * 3 + 2] = rec.base.z + wob * 0.7;
     }
     this.humanoidLinePositionsAttr.needsUpdate = true;
-    this.humanoidLineMaterial.opacity = 0.22 + 0.35 * turbAmount + 0.25 * this.speaking * this.levels.amplitude;
+    this.humanoidLineMaterial.opacity = 0.22 + 0.35 * turbAmount + 0.25 * this.speaking * this.speaking * this.levels.amplitude;
 
     this.rig.rotation.y = Math.sin(t * 0.09) * 0.35 + t * 0.04;
     this.rig.position.y = Math.sin(t * 0.35) * 0.015;
@@ -691,6 +799,7 @@ export class UltronHologram {
 
   dispose() {
     this.disposed = true;
+    delete (window as unknown as { __ultronSetLayers?: unknown }).__ultronSetLayers;
     this.resizeObserver.disconnect();
     this.renderer.setAnimationLoop(null);
     this.scene.traverse((obj: THREE.Object3D) => {
