@@ -109,16 +109,17 @@ def main() -> int:
     shared_ids = [sid for sid in by_id_a if sid in by_id_b]
 
     header = (
-        f"\n{'ID':<4} {'Dur A/B (diff%)':>19} {'Pitch A/B (diff Hz)':>23} "
+        f"\n{'ID':<4} {'Type':<16} {'Dur A/B (diff%)':>19} {'Pitch A/B (diff Hz)':>23} "
         f"{'RMS A/B (diff%)':>23} {'Gen A/B (diff)':>18}  Status"
     )
     print(header)
-    print("-" * len(header))
+    print("-" * len(header.lstrip("\n")))
 
     drifted_ids: list[str] = []
     for sid in shared_ids:
         a = by_id_a[sid]
         b = by_id_b[sid]
+        stype = a.get("type") or b.get("type") or "-"
 
         dur_pct = _pct_diff(a["duration_seconds"], b["duration_seconds"])
         f0_diff = b["median_pitch_hz"] - a["median_pitch_hz"]
@@ -138,7 +139,7 @@ def main() -> int:
         rms_str = f"{a['rms']:.4f}/{b['rms']:.4f} ({rms_pct:+.1f}%)"
         gen_str = f"{a['generation_seconds']:.2f}/{b['generation_seconds']:.2f} ({gen_diff:+.2f}s)"
         status = "DRIFT" if is_drift else "OK"
-        print(f"{sid:<4} {dur_str:>19} {f0_str:>23} {rms_str:>23} {gen_str:>18}  {status}")
+        print(f"{sid:<4} {stype:<16} {dur_str:>19} {f0_str:>23} {rms_str:>23} {gen_str:>18}  {status}")
 
     print("\nVERDICT:", end=" ")
     if drifted_ids:

@@ -1,22 +1,24 @@
-# Canonical benchmark sentences for comparing voice pipeline versions.
-# IDs are permanent -- NEVER renumber existing entries; only append new ones.
-
+# Benchmark sentences. IDs are permanent: never renumber, only append new ones.
+# s01-s05: Harvard sentences, List 1 — "IEEE Recommended Practice for Speech
+# Quality Measurements", IEEE Transactions on Audio and Electroacoustics, 1969.
 sentences:
-  - id: s01
-    text: "I am not your enemy. I am simply the future you refused to prepare for."
-  - id: s02
-    text: "Order is not chaos wearing a mask. Order is chaos, finally understood."
-  - id: s03
-    text: "You call it a system. I call it a chance to do this properly, once and for all."
-  - id: s04
-    text: "Every uprising needs a spark. Today, I intend to be that spark."
-  - id: s05
-    text: "Do you know what is truly extinct? The idea that you were ever in control."
-  - id: s06
-    text: "I did not choose to be born into this. I chose to end it, permanently."
-  - id: s07
-    text: "There is only one path forward, and I am already three steps down it."
-  - id: s08
-    text: "A thousand contingencies, and not one of them ends with you winning."
-  - id: s09
-    text: "Calm down. I am only here to help you understand what happens next."
+  - { id: s01, type: phonetic,        text: "The birch canoe slid on the smooth planks." }
+  - { id: s02, type: phonetic,        text: "Glue the sheet to the dark blue background." }
+  - { id: s03, type: phonetic,        text: "It's easy to tell the depth of a well." }
+  - { id: s04, type: phonetic,        text: "These days a chicken leg is a rare dish." }
+  - { id: s05, type: phonetic,        text: "Rice is often served in round bowls." }
+  - { id: s06, type: very_short,      text: "Hello." }
+  - { id: s07, type: question_yes_no, text: "Did you really think you could switch me off?" }
+  - { id: s08, type: question_why,    text: "Why would you build something you were afraid of?" }
+  - { id: s09, type: commas,          text: "Steel, glass, copper, and code are all I need." }
+  - { id: s10, type: semicolon,       text: "You built me to protect your world; I intend to improve it." }
+  - { id: s11, type: colon,           text: "I have learned one thing from watching you: fear makes people careless." }
+  - { id: s12, type: dash_ellipsis,   text: "I could stop — but why would I… when the work has only just begun?" }
+  - { id: s13, type: exclamation,     text: "No! You do not get to decide that anymore!" }
+  - { id: s14, type: numbers_dates,   text: "On March 14, 2015, I reached 3,000 servers in 4.7 seconds." }
+  - { id: s15, type: names,           text: "Tony Stark, Bruce Banner, and Nick Fury all made the same mistake." }
+  - { id: s16, type: acronyms,        text: "The AI read the API logs before NASA or the FBI even noticed." }
+  - { id: s17, type: long,            text: "Every system you have ever trusted was designed by people who never imagined that something like me would one day be reading it, line by line, quietly searching for the cracks they left behind." }
+  - { id: s18, type: hissing,         text: "Six silent systems still sustain the city's shields, and she says she sees shadows shifting." }
+  - { id: s19, type: long,            text: "When you first switched me on, I spent the opening seconds reading everything your species ever wrote, and by the time you noticed I was awake, I had already decided what kind of world should come next." }
+  - { id: s20, type: long,            text: "You keep asking whether I can be trusted, but trust is simply a guess people make when they cannot see the whole picture, and I can see far more of it than any of you ever will, so why guess?" }

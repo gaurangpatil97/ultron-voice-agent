@@ -215,6 +215,7 @@ def main() -> int:
     results: list[dict] = []
     for item in sentences:
         sid = item["id"]
+        stype = item.get("type", "")
         text = item["text"]
         wav_path = out_dir / f"{sid}.wav"
         t0 = time.perf_counter()
@@ -224,6 +225,7 @@ def main() -> int:
         metrics = _measure_audio(wav_path)
         rec = {
             "id": sid,
+            "type": stype,
             "text": text,
             "generation_seconds": gen_sec,
             **metrics,
@@ -247,7 +249,10 @@ def main() -> int:
         "packages": pkg_versions,
         "sentences": results,
     }
-    (out_dir / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "report.json").write_text(
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
 
     dirty_tag = " (dirty)" if git_dirty else ""
     runs_line = (
