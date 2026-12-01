@@ -1,8 +1,21 @@
 # Commands Reference
 
 ## First-time setup
-- **Install Python package (editable) + dev tools:**
-  `pip install -e ".[dev]"` — installs dependencies from `pyproject.toml` and links `voice_engine` and `backend` in editable mode.
+- **Create & activate Python 3.10 `.venv` with `uv` (Windows PowerShell):**
+  ```powershell
+  uv venv .venv --python 3.10
+  .\.venv\Scripts\Activate.ps1
+  uv pip install torch==2.6.0+cu124 --index-url https://download.pytorch.org/whl/cu124
+  uv pip install -r requirements.txt --override overrides.txt
+  uv pip install --no-deps -e .
+  ```
+- **Verify `.venv` setup:**
+  ```powershell
+  python -c "import sys; print(sys.executable)"
+  python -c "import numpy, torch; print('numpy:', numpy.__version__, 'torch:', torch.__version__, 'cuda:', torch.cuda.is_available())"
+  python -c "import voice_engine; print(voice_engine.__file__)"
+  where.exe ffmpeg; where.exe ffprobe
+  ```
 - **Configure secrets:**
   Copy `.env.example` to `.env` at the repo root and set `OPENAI_API_KEY` (or set `llm.mode: "mock"` in `config.yaml`).
 - **System dependency:**

@@ -1,0 +1,5 @@
+# kokoro-onnx 0.6.1 declares `numpy>=2.0.2` in its package metadata, which
+# conflicts with the currently working `numpy==1.26.4` environment. Force
+# `numpy==1.26.4` during the initial venv reproduction step so `uv` does not
+# fail resolution or upgrade numpy before the dedicated upgrade step.
+numpy==1.26.4
