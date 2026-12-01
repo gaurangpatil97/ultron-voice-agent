@@ -6,7 +6,7 @@ import torch
 from torch import nn
 from transformers import AutoFeatureExtractor, HubertModel
 
-from tools.cuda_graph import run_cuda_graph
+from rvc_engine.tools.cuda_graph import run_cuda_graph
 
 
 logger = logging.getLogger(__name__)

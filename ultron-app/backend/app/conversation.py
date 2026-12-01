@@ -95,19 +95,19 @@ def handle_user_text_turn(session_id: str, user_text: str) -> TurnResult:
     if not reply_text:
         reply_text = "..."
 
-    # Only commit history once we have a successful reply, so a failed turn
-    # doesn't leave a dangling user message with no response in the record.
+    try:
+        audio_path = generate_ultron_audio(reply_text)
+    except VoiceServiceError as e:
+        raise ConversationError(f"Voice generation failed: {e}") from e
+
+    # Only commit history and usage counters once both LLM and voice generation
+    # succeed, so a failed turn leaves session state untouched on retry.
     session.history.append({"role": "user", "content": user_text})
     session.history.append({"role": "assistant", "content": reply_text})
     session.history = _trim_history(session.history)
     session.last_active_at = time.time()
     session.total_llm_calls += 1
     session.total_tokens_estimate += usage.total_tokens
-
-    try:
-        audio_path = generate_ultron_audio(reply_text)
-    except VoiceServiceError as e:
-        raise ConversationError(f"Voice generation failed: {e}") from e
 
     return TurnResult(
         reply_text=reply_text,

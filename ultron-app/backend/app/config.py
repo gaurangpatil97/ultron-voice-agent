@@ -2,19 +2,25 @@
 config.py
 =========
 Central place for paths and settings. No secrets live in code -- the OpenAI
-key is read from a plaintext file at the project root (never from an env
-var baked into a committed file, never logged, never sent to the frontend).
+key is loaded from `ultron-app/backend/.env` (`OPENAI_API_KEY`) via
+python-dotenv (never baked into a committed file, never logged, never sent to
+the frontend).
 """
 from __future__ import annotations
 
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 # backend/app/config.py -> backend/app -> backend -> ultron-app (project root)
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 BACKEND_DIR = PROJECT_ROOT / "backend"
 STATIC_DIR = BACKEND_DIR / "static"
 GENERATED_AUDIO_DIR = STATIC_DIR / "generated"
+ENV_FILE = BACKEND_DIR / ".env"
+
+load_dotenv(ENV_FILE)
 
 OPENAI_API_KEY_FILE = Path(os.environ.get("OPENAI_API_KEY_FILE", str(PROJECT_ROOT / "openai_api_key.txt")))
 
@@ -54,11 +60,17 @@ ALLOWED_ORIGINS = [
 
 
 def read_openai_api_key(path: Path | None = None) -> str | None:
-    """Read the API key from a plaintext file. Returns None if the file
-    doesn't exist yet (e.g. the user hasn't created it). Never raises for
-    a missing file -- callers decide how to handle "no key yet"."""
-    p = path or OPENAI_API_KEY_FILE
-    if not p.is_file():
-        return None
-    key = p.read_text(encoding="utf-8").strip()
-    return key or None
+    """Read the OpenAI API key from `OPENAI_API_KEY` (loaded from
+    `backend/.env`). When an explicit `path` is passed (e.g., in tests),
+    reads that file directly. Never raises for a missing key/file."""
+    if path is not None:
+        if not path.is_file():
+            return None
+        key = path.read_text(encoding="utf-8").strip()
+        return key or None
+
+    load_dotenv(ENV_FILE, override=False)
+    key = os.environ.get("OPENAI_API_KEY", "").strip()
+    if key:
+        return key
+    return None

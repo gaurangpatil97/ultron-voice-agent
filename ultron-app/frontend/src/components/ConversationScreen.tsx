@@ -20,6 +20,7 @@ function nextId(): string {
 export default function ConversationScreen() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [voiceReady, setVoiceReady] = useState<boolean | null>(null);
+  const [llmMode, setLlmMode] = useState<"live" | "mock" | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
   const [needsAudioUnlock, setNeedsAudioUnlock] = useState(false);
@@ -36,6 +37,7 @@ export default function ConversationScreen() {
         if (cancelled) return;
         setSessionId(res.session_id);
         setVoiceReady(res.voice_ready);
+        setLlmMode(res.llm_mode);
         setMessages([
           {
             id: nextId(),
@@ -143,9 +145,14 @@ export default function ConversationScreen() {
 
       <div className="hud-top">
         <span>ULTRON // CONVERSATIONAL INTERFACE</span>
-        <span data-testid="voice-status">
-          {voiceReady === null ? "INITIALIZING" : voiceReady ? "VOICE ONLINE" : "VOICE OFFLINE"}
-        </span>
+        <div className="flex items-center gap-4">
+          <span data-testid="llm-mode">
+            {llmMode === null ? "LLM: ..." : llmMode === "live" ? "LLM: LIVE" : "LLM: MOCK"}
+          </span>
+          <span data-testid="voice-status">
+            {voiceReady === null ? "INITIALIZING" : voiceReady ? "VOICE ONLINE" : "VOICE OFFLINE"}
+          </span>
+        </div>
       </div>
 
       {needsAudioUnlock && (

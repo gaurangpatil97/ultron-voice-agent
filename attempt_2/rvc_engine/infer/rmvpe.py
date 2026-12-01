@@ -8,7 +8,7 @@ import torch.nn.functional as F
 from librosa.util import normalize, pad_center, tiny
 from scipy.signal import get_window
 
-from tools.cuda_graph import run_cuda_graph
+from rvc_engine.tools.cuda_graph import run_cuda_graph
 
 import logging
 
@@ -488,12 +488,12 @@ class RMVPE:
         if isinstance(is_half, str):
             is_half = is_half.lower() == "true"
         if device is None:
-            from configs.config import infer_device, infer_dtype
+            from rvc_engine.configs.config import infer_device, infer_dtype
 
             device = str(infer_device)
             is_half = infer_dtype == torch.float16
         elif str(device).startswith("cuda"):
-            from configs.config import get_device_dtype_sm
+            from rvc_engine.configs.config import get_device_dtype_sm
 
             parsed_device = torch.device(device)
             device_index = parsed_device.index

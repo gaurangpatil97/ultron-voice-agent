@@ -1,6 +1,6 @@
 import torch
 
-from tools.cuda_graph import cuda_graph_enabled, run_cuda_graph
+from rvc_engine.tools.cuda_graph import cuda_graph_enabled, run_cuda_graph
 
 
 def _is_directml_device(device):

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from typing import Literal
 
 from . import config
 
@@ -102,6 +103,16 @@ class MockUltronClient(BaseLLMClient):
 _client_singleton: BaseLLMClient | None = None
 
 
+def get_llm_mode() -> Literal["live", "mock"]:
+    """Single source of truth for whether the backend will use OpenAI (live)
+    or MockUltronClient (mock)."""
+    forced_mode = os.environ.get("ULTRON_LLM_MODE")  # "mock" | "live" | unset
+    key = config.read_openai_api_key()
+    if forced_mode == "mock" or not key:
+        return "mock"
+    return "live"
+
+
 def get_llm_client() -> BaseLLMClient:
     """Live client if a real key file exists and mock mode isn't forced;
     otherwise the free mock client. This is the ONLY place that decides
@@ -118,8 +129,8 @@ def get_llm_client() -> BaseLLMClient:
     else:
         if not key:
             raise LLMError(
-                f"ULTRON_LLM_MODE=live but no key found at {config.OPENAI_API_KEY_FILE}. "
-                "Create that file (plaintext, just the key) and try again."
+                f"ULTRON_LLM_MODE=live but no key found at {config.ENV_FILE}. "
+                "Set OPENAI_API_KEY in backend/.env and try again."
             )
         _client_singleton = OpenAIChatClient(api_key=key)
     return _client_singleton

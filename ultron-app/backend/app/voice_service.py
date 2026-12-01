@@ -1,22 +1,12 @@
 """
 voice_service.py
 =================
-Bridges to the EXISTING, FROZEN Attempt 2 voice pipeline
-(Kokoro-82M TTS -> RVC v2 Hazza1/UltronV1) instead of duplicating or
-modifying any of it. This module adds Attempt 2's directory to sys.path at
-call time and imports its real `generate_ultron_speech` function -- it does
-not copy, patch, or override a single line of that project.
-
-Deliberately uses the "dry" default configuration already baked into
-Attempt 2's own config.yaml (kokoro/am_michael, pitch=-7, index_rate=0.75,
-protect=0.33, f0_method=rmvpe, post_reverb_mix=0.0) -- the same settings
-that produced attempt2_line3_dry.wav, the configuration this build was
-asked to use. No parameter is overridden here; calling the function with
-just `text` + `out_path` reproduces that configuration exactly.
+Bridges to the Attempt 2 voice pipeline (Kokoro-82M TTS -> RVC v2
+Hazza1/UltronV1), installed as the `ultron-voice-pipeline` local package
+(`pip install -e ../../attempt_2`) with no sys.path or os.chdir hacks.
 """
 from __future__ import annotations
 
-import sys
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -47,36 +37,19 @@ def _ensure_imported() -> None:
     if _imported:
         return
 
-    attempt2_dir = config.ATTEMPT2_DIR
-    entry_point = attempt2_dir / "src" / "ultron_voice.py"
-    if not entry_point.is_file():
-        raise VoiceServiceError(
-            f"Attempt 2 voice project not found at {attempt2_dir} (looked for "
-            f"{entry_point}). Set ULTRON_ATTEMPT2_DIR to its location, or place this "
-            "app as a sibling of attempt_2 inside the ultron-voice folder."
-        )
-
-    attempt2_str = str(attempt2_dir)
-    if attempt2_str not in sys.path:
-        sys.path.insert(0, attempt2_str)
-
     try:
-        from src.ultron_voice import generate_ultron_speech  # type: ignore
-        from src.rvc_engine import assets_present, ModelAssetsMissing  # type: ignore
+        from ultron_voice_pipeline.ultron_voice import generate_ultron_speech  # type: ignore
+        from ultron_voice_pipeline.rvc_engine import assets_present, ModelAssetsMissing  # type: ignore
     except (ModuleNotFoundError, ImportError) as e:
-        # This is a MISSING PYTHON PACKAGE in whatever environment is running
-        # this backend process, not missing model weight files -- e.name is
-        # the specific module (e.g. "soundfile") when Python provides it.
         missing = getattr(e, "name", None) or str(e)
-        req_hint = (attempt2_dir / "requirements.txt")
+        attempt2_dir = config.ATTEMPT2_DIR
+        req_hint = attempt2_dir / "requirements.txt"
         raise VoiceServiceError(
-            f"The Attempt 2 voice pipeline's Python dependencies are not installed in "
-            f"this backend's environment (missing: {missing}). Attempt 2 itself is fine "
-            f"-- this backend process just needs its packages too, in the SAME "
-            f"Python/pip it uses to run `uvicorn`. Fix: "
-            f"pip install -r \"{req_hint}\" "
-            f"(run that from whichever interpreter starts this backend -- if you use "
-            f"conda/venv, activate it first). Original error: {e}"
+            f"The Attempt 2 voice pipeline or its Python dependencies are not installed in "
+            f"this backend's environment (missing: {missing}). Fix:\n"
+            f"  pip install -e \"{attempt2_dir}\"\n"
+            f"  pip install -r \"{req_hint}\"\n"
+            f"Original error: {e}"
         ) from e
     except Exception as e:  # noqa: BLE001
         raise VoiceServiceError(f"Failed to import the Attempt 2 voice pipeline: {e}") from e

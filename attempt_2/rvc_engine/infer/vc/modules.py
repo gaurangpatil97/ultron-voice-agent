@@ -8,18 +8,18 @@ import soundfile as sf
 import torch
 from io import BytesIO
 
-from infer.audio import load_audio, wav2
-from infer.module.models import (
+from rvc_engine.infer.audio import load_audio, wav2
+from rvc_engine.infer.module.models import (
     SynthesizerTrnMs256NSFsid,
     SynthesizerTrnMs256NSFsid_nono,
     SynthesizerTrnMs768NSFsid,
     SynthesizerTrnMs768NSFsid_nono,
 )
-from infer.vc.pipeline import Pipeline
-from infer.vc.utils import *
-from i18n.i18n import I18nAuto
-from tools.progress import batch_status, should_report
-from tools.cuda_graph import clear_cuda_graph_cache
+from rvc_engine.infer.vc.pipeline import Pipeline
+from rvc_engine.infer.vc.utils import *
+from rvc_engine.i18n.i18n import I18nAuto
+from rvc_engine.tools.progress import batch_status, should_report
+from rvc_engine.tools.cuda_graph import clear_cuda_graph_cache
 
 
 i18n = I18nAuto()

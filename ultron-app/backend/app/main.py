@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
+from .llm_service import get_llm_mode
 from .routes import audio, conversation
 from .voice_service import voice_assets_present
 
@@ -27,4 +28,5 @@ def health() -> dict:
         "status": "ok",
         "voice_assets_present": voice_assets_present(),
         "openai_key_present": config.read_openai_api_key() is not None,
+        "llm_mode": get_llm_mode(),
     }

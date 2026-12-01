@@ -10,6 +10,7 @@ export interface StartConversationResponse {
   session_id: string;
   voice_ready: boolean;
   voice_status_detail?: string;
+  llm_mode: "live" | "mock";
 }
 
 export interface SendMessageResponse {

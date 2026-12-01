@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 
 from .. import conversation as conv
+from ..llm_service import get_llm_mode
 from ..schemas import (
     SendMessageRequest,
     SendMessageResponse,
@@ -21,6 +22,7 @@ def start_conversation() -> StartConversationResponse:
         session_id=session.session_id,
         voice_ready=status.ready,
         voice_status_detail=status.detail,
+        llm_mode=get_llm_mode(),
     )
 
 

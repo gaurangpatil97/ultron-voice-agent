@@ -10,7 +10,6 @@ sys.path.insert(0, str(BACKEND_DIR))
 # Force mock mode for the whole test suite -- this project must not spend
 # real OpenAI money during automated testing (see README "Budget policy").
 os.environ["ULTRON_LLM_MODE"] = "mock"
-os.environ.setdefault("ULTRON_ATTEMPT2_DIR", "/home/claude/attempt_2")
 
 
 @pytest.fixture(autouse=True)

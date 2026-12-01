@@ -7,8 +7,8 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from infer.module import commons, modules
-from infer.module.modules import LayerNorm
+from rvc_engine.infer.module import commons, modules
+from rvc_engine.infer.module.modules import LayerNorm
 
 
 class Encoder(nn.Module):

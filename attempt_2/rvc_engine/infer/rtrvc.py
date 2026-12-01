@@ -8,9 +8,9 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torchaudio.transforms import Resample
 
-from infer.hubert import extract_hubert_features, load_hubert_model
-from i18n.i18n import I18nAuto
-from tools.cuda_graph import run_cuda_graph
+from rvc_engine.infer.hubert import extract_hubert_features, load_hubert_model
+from rvc_engine.i18n.i18n import I18nAuto
+from rvc_engine.tools.cuda_graph import run_cuda_graph
 
 
 i18n = I18nAuto()
@@ -24,7 +24,7 @@ def printt(strr, *args):
 
 
 def get_synthesizer(pth_path, device=torch.device("cpu")):
-    from infer.module.models import (
+    from rvc_engine.infer.module.models import (
         SynthesizerTrnMs256NSFsid,
         SynthesizerTrnMs256NSFsid_nono,
         SynthesizerTrnMs768NSFsid,
@@ -189,7 +189,7 @@ class RVC:
 
     def get_f0_rmvpe(self, x, f0_up_key):
         if hasattr(self, "model_rmvpe") == False:
-            from infer.rmvpe import RMVPE
+            from rvc_engine.infer.rmvpe import RMVPE
 
             printt(i18n("正在加载RMVPE模型"))
             self.model_rmvpe = RMVPE(
@@ -206,7 +206,7 @@ class RVC:
 
     def get_f0_fcpe(self, x, f0_up_key):
         if hasattr(self, "model_fcpe") == False:
-            from infer.fcpe import FCPEInfer
+            from rvc_engine.infer.fcpe import FCPEInfer
 
             printt("Loading fcpe model")
             self.model_fcpe = FCPEInfer(self.device)

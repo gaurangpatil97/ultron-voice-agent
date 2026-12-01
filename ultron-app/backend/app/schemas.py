@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -9,6 +11,7 @@ class StartConversationResponse(BaseModel):
     voice_status_detail: str = ""  # empty when voice_ready=True; a specific,
     # actionable reason otherwise (missing pip package vs. missing model
     # weight files vs. Attempt 2 not found -- never a generic fallback)
+    llm_mode: Literal["live", "mock"] = "mock"
 
 
 class SendMessageRequest(BaseModel):

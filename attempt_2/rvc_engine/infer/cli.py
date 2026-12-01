@@ -136,7 +136,7 @@ def select_speaker(speaker_count, speakers, requested_id):
 
 
 def resolve_index(value, model_name, speaker_id, index_rate):
-    from infer.vc.utils import get_index_path_from_model
+    from rvc_engine.infer.vc.utils import get_index_path_from_model
 
     if index_rate == 0:
         return ""
@@ -192,7 +192,7 @@ def collect_jobs(input_value, output_value, output_format, recursive):
 
 def write_audio(path, audio, sample_rate, output_format):
     import soundfile as sf
-    from infer.audio import wav2
+    from rvc_engine.infer.audio import wav2
 
     path.parent.mkdir(parents=True, exist_ok=True)
     if output_format in ("wav", "flac"):
@@ -206,7 +206,7 @@ def write_audio(path, audio, sample_rate, output_format):
 
 
 def create_config():
-    from configs.config import Config
+    from rvc_engine.configs.config import Config
 
     original_argv = sys.argv[:]
     sys.argv = [sys.argv[0]]
@@ -255,8 +255,8 @@ def main(argv=None):
             "Output already exists; use --overwrite: %s" % existing[0]
         )
 
-    from i18n.i18n import I18nAuto
-    from infer.vc.modules import VC
+    from rvc_engine.i18n.i18n import I18nAuto
+    from rvc_engine.infer.vc.modules import VC
 
     i18n = I18nAuto()
     config = create_config()

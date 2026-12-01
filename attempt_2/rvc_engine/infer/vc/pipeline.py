@@ -14,8 +14,8 @@ import torch
 import torch.nn.functional as F
 from scipy import signal
 
-from infer.hubert import extract_hubert_features
-from tools.cuda_graph import cuda_graph_enabled, run_cuda_graph
+from rvc_engine.infer.hubert import extract_hubert_features
+from rvc_engine.tools.cuda_graph import cuda_graph_enabled, run_cuda_graph
 
 bh, ah = signal.butter(N=5, Wn=48, btype="high", fs=16000)
 
@@ -93,7 +93,7 @@ class Pipeline(object):
                 )
         elif f0_method == "rmvpe":
             if not hasattr(self, "model_rmvpe"):
-                from infer.rmvpe import RMVPE
+                from rvc_engine.infer.rmvpe import RMVPE
 
                 logger.info(
                     "Loading rmvpe model,%s" % "%s/rmvpe.pt" % os.environ["rmvpe_root"]
@@ -111,7 +111,7 @@ class Pipeline(object):
                 logger.info("Cleaning ortruntime memory")
         elif f0_method == "fcpe":
             if not hasattr(self, "model_fcpe"):
-                from infer.fcpe import FCPEInfer
+                from rvc_engine.infer.fcpe import FCPEInfer
 
                 logger.info("Loading fcpe model")
                 self.model_fcpe = FCPEInfer(self.device)

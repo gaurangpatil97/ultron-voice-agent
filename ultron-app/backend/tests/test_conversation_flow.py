@@ -85,3 +85,21 @@ def test_history_trims_to_configured_max(monkeypatch):
         conv.handle_user_text_turn(session.session_id, f"Message number {i}.")
 
     assert len(session.history) <= 4
+
+
+def test_voice_failure_does_not_mutate_session_history(monkeypatch):
+    import pytest
+    from app.voice_service import VoiceServiceError
+
+    def _boom(_text: str):
+        raise VoiceServiceError("synthetic voice failure")
+
+    monkeypatch.setattr(conv, "generate_ultron_audio", _boom)
+
+    session = conv.create_session()
+    with pytest.raises(conv.ConversationError, match="Voice generation failed"):
+        conv.handle_user_text_turn(session.session_id, "This should not stick in history.")
+
+    assert session.history == []
+    assert session.total_llm_calls == 0
+    assert session.total_tokens_estimate == 0

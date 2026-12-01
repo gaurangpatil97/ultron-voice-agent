@@ -5,12 +5,12 @@ import sys
 import json
 from multiprocessing import cpu_count
 from pathlib import Path
-from tools.file_io import read_text
+from rvc_engine.tools.file_io import read_text
 
 import torch
 import logging
 
-from tools.cuda_graph import configure_cuda_graph
+from rvc_engine.tools.cuda_graph import configure_cuda_graph
 
 logger = logging.getLogger(__name__)
 
@@ -206,7 +206,7 @@ class Config:
             action="store_true",
             help="torch_dml",
         )
-        cmd_opts = parser.parse_args()
+        cmd_opts = parser.parse_args([])
 
         cmd_opts.port = cmd_opts.port if 0 <= cmd_opts.port <= 65535 else 7865
 

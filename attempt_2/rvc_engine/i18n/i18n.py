@@ -1,11 +1,13 @@
 import json
 import locale
-import os
-from tools.file_io import read_text
+from pathlib import Path
+from rvc_engine.tools.file_io import read_text
+
+_LOCALE_DIR = Path(__file__).resolve().parent / "locale"
 
 
 def load_language_list(language):
-    return json.loads(read_text(f"./i18n/locale/{language}.json"))
+    return json.loads(read_text(_LOCALE_DIR / f"{language}.json"))
 
 
 class I18nAuto:
@@ -14,7 +16,7 @@ class I18nAuto:
             language = locale.getdefaultlocale()[
                 0
             ]  # getlocale can't identify the system's language ((None, None))
-        if not os.path.exists(f"./i18n/locale/{language}.json"):
+        if not (_LOCALE_DIR / f"{language}.json").is_file():
             language = "en_US"
         self.language = language
         self.language_map = load_language_list(language)

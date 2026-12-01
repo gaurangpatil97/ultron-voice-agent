@@ -1,7 +1,7 @@
 import os
 import re
 
-from infer.hubert import load_hubert_model
+from rvc_engine.infer.hubert import load_hubert_model
 
 
 def get_index_path_from_model(sid, speaker_id=None):

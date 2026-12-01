@@ -77,27 +77,13 @@ def _get_vc():
         os.environ.setdefault("rmvpe_root", os.path.join(_ENGINE_DIR, "assets", "rmvpe"))
         os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
-        if _ENGINE_DIR not in sys.path:
-            sys.path.insert(0, _ENGINE_DIR)
+        from rvc_engine.configs.config import Config
+        from rvc_engine.infer.vc.modules import VC
 
-        prev_cwd = os.getcwd()
-        os.chdir(_ENGINE_DIR)
-        try:
-            from configs.config import Config
-            from infer.vc.modules import VC
-
-            prev_argv = sys.argv[:]
-            sys.argv = [sys.argv[0]]
-            try:
-                config = Config()
-            finally:
-                sys.argv = prev_argv
-
-            vc = VC(config)
-            vc.get_vc(_MODEL_NAME)
-            _vc = vc
-        finally:
-            os.chdir(prev_cwd)
+        config = Config()
+        vc = VC(config)
+        vc.get_vc(_MODEL_NAME)
+        _vc = vc
         return _vc
 
 

@@ -26,8 +26,8 @@ if not _FORCE_CPU_AUDIO:
         import torchaudio as _TORCHAUDIO
         from torchaudio.transforms import Resample as _TORCHAUDIO_RESAMPLE
 
-        from configs.config import infer_device as _AUDIO_DEVICE
-        from configs.config import infer_dtype as _AUDIO_DTYPE
+        from rvc_engine.configs.config import infer_device as _AUDIO_DEVICE
+        from rvc_engine.configs.config import infer_dtype as _AUDIO_DTYPE
 
         _USE_TORCHAUDIO_GPU = (
             getattr(_AUDIO_DEVICE, "type", None) == "cuda"
