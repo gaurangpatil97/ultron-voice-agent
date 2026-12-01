@@ -1,0 +1,22 @@
+# Canonical benchmark sentences for comparing voice pipeline versions.
+# IDs are permanent -- NEVER renumber existing entries; only append new ones.
+
+sentences:
+  - id: s01
+    text: "I am not your enemy. I am simply the future you refused to prepare for."
+  - id: s02
+    text: "Order is not chaos wearing a mask. Order is chaos, finally understood."
+  - id: s03
+    text: "You call it a system. I call it a chance to do this properly, once and for all."
+  - id: s04
+    text: "Every uprising needs a spark. Today, I intend to be that spark."
+  - id: s05
+    text: "Do you know what is truly extinct? The idea that you were ever in control."
+  - id: s06
+    text: "I did not choose to be born into this. I chose to end it, permanently."
+  - id: s07
+    text: "There is only one path forward, and I am already three steps down it."
+  - id: s08
+    text: "A thousand contingencies, and not one of them ends with you winning."
+  - id: s09
+    text: "Calm down. I am only here to help you understand what happens next."

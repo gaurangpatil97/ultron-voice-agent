@@ -56,3 +56,17 @@ ultron-voice/
   cd backend
   python -m pytest -q
   ```
+
+## Benchmarks
+
+Fixed test prompts live in `benchmarks/sentences.yaml` (never renumbered; append-only).
+
+* **Run a benchmark** (renders all sentences via `voice_engine` directly into `audio/benchmarks/<approach>/<version>/bench_NN_<label>/` with `report.json` and appends a line to `runs.txt`):
+  ```bash
+  python benchmarks/run_benchmark.py --label pre-venv
+  ```
+* **Compare two runs** (side-by-side duration, median pitch, RMS, generation time, and package diffs; flags `DRIFT` if duration >2%, pitch >3 Hz, or RMS >10%):
+  ```bash
+  python benchmarks/compare.py bench_01 bench_02
+  ```
+
