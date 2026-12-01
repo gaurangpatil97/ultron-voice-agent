@@ -1,26 +1,38 @@
-# Model weights (too large for git, regenerable/downloadable separately)
+# Model weights (too large for git, regenerable/downloadable via scripts/setup_models.py)
+models/**/*.onnx
+models/**/*.pth
+models/**/*.bin
+models/**/*.pt
+models/**/*.index
 *.onnx
 *.pth
 *.bin
 *.pt
 *.index
 
-# Generated audio output (not source, regenerated at runtime)
+# Audio (legacy samples + runtime generated audio)
+audio/
 *.wav
 
 # Secrets
+.env
 apikey.txt.txt
 openai_api_key.txt
-.env
 
 # Python
+.venv/
 venv/
 __pycache__/
 *.pyc
+*.egg-info/
+.pytest_cache/
 
-# Node/Next.js
+# Node / Next.js
 node_modules/
 .next/
+out/
+.env*.local
+npm-debug.log*
 
 # OS junk
 .DS_Store

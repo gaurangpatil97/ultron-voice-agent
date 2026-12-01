@@ -1,0 +1,23 @@
+approach: "kokoro_rvc"
+version: "v01_spader_380e"
+description: "Kokoro-82M (am_michael) -> RVC v2 Hazza1/UltronV1 (380e, 3040s), F0 tuned to ~77Hz"
+created_at: "2026-09-06"
+
+weights:
+  rvc_checkpoint: "UltronV1_380e_3040s.pth"
+  rvc_index: "UltronV1.index"
+  kokoro_model: "kokoro/kokoro-v1.0.fp16.onnx"
+  kokoro_voices: "kokoro/voices-v1.0.bin"
+  hubert_dir: "hubert_base"
+  rmvpe_model: "rmvpe/rmvpe.pt"
+
+params:
+  tts_engine: "kokoro"
+  tts_voice: "am_michael"
+  tts_speed: 1.0
+  tts_lang: "en-us"
+  pitch: -7
+  index_rate: 0.75
+  protect: 0.33
+  f0_method: "rmvpe"
+  rms_mix_rate: 1.0
