@@ -30,6 +30,7 @@ Commands: architecture/commands.md · Terms & naming: architecture/glossary.md
   interface, registered in registry.py, plus models/<approach>/. If backend
   routes or frontend need changes for it, flag that.
 - Benchmark every new version with benchmarks/run_benchmark.py.
+- Add every new weight file to models/manifest.yaml (URL, size, SHA-256).
 
 ## Scope and behaviour
 - Do only what the task asks. No extra features "while you're at it":

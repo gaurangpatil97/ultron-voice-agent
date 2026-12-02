@@ -29,10 +29,14 @@ ultron-voice/
    ```
 2. **Secrets:** Copy `.env.example` to `.env` and add your `OPENAI_API_KEY` (or set `llm.mode: "mock"` in `config.yaml` for zero-cost testing).
 3. **System dependency:** Ensure `ffmpeg` and `ffprobe` are on your `PATH` (e.g., `winget install ffmpeg` on Windows).
-4. **Model weights:** Place the downloaded RVC/Kokoro weights into `models/` by running:
+4. **Model weights:** Download and SHA-256 verify all required weights into `models/` (from [models/manifest.yaml](models/manifest.yaml)) by running:
    ```bash
    python scripts/setup_models.py
    ```
+   Model sources & credits:
+   - **Kokoro-82M TTS** (`kokoro-v1.0.fp16.onnx`, `voices-v1.0.bin`): [thewh1teagle/kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.1) (`model-files-v1.1` release).
+   - **HuBERT Base & RMVPE** (`hubert_base/*`, `rmvpe.pt`): [lj1995/VoiceConversionWebUI](https://huggingface.co/lj1995/VoiceConversionWebUI) (RVC v2 shared base assets).
+   - **UltronV1 RVC voice** (`UltronV1_380e_3040s.pth`, `UltronV1.index`): [Hazza1/UltronV1](https://huggingface.co/Hazza1/UltronV1) — third-party community-trained RVC v2 model.
 5. **Frontend dependencies:**
    ```bash
    cd frontend && npm install

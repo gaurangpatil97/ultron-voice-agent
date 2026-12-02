@@ -1,0 +1,54 @@
+# Manifest of required model weights for Ultron Voice Agent.
+# Tracked in git; actual weight binaries are gitignored and fetched by
+# `python scripts/setup_models.py`.
+
+files:
+  - path: _shared/hubert_base/config.json
+    url: https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/hubert_base/config.json
+    size: 1492
+    sha256: 0346950779dfb7f9316fa74ed846e2b8a22a08eedfdc5387b73f327cb1a4a7cf
+    source: lj1995/VoiceConversionWebUI
+
+  - path: _shared/hubert_base/preprocessor_config.json
+    url: https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/hubert_base/preprocessor_config.json
+    size: 225
+    sha256: 7c1976a680fb7acc757cd36fb08eef878fa36c70b4c9d2d595df9c608bbbbf0e
+    source: lj1995/VoiceConversionWebUI
+
+  - path: _shared/hubert_base/pytorch_model.bin
+    url: https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/hubert_base/pytorch_model.bin
+    size: 189206711
+    sha256: cc8c20f4b90a520757260197a3ff2505705a7adbd20ad9eeaa4e1a9b38442ef5
+    source: lj1995/VoiceConversionWebUI
+
+  - path: _shared/rmvpe/rmvpe.pt
+    url: https://huggingface.co/lj1995/VoiceConversionWebUI/resolve/main/rmvpe.pt
+    size: 181184272
+    sha256: 6d62215f4306e3ca278246188607209f09af3dc77ed4232efdd069798c4ec193
+    source: lj1995/VoiceConversionWebUI
+
+  - path: _shared/kokoro/kokoro-v1.0.fp16.onnx
+    url: https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.fp16.onnx
+    size: 163527961
+    sha256: f3a290d384fbb27966d462905c71a46cef9e5fd00516b40df32a0b4afe77ac96
+    source: thewh1teagle/kokoro-onnx (model-files-v1.1)
+
+  - path: _shared/kokoro/voices-v1.0.bin
+    url: https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin
+    size: 28214398
+    sha256: bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d
+    source: thewh1teagle/kokoro-onnx (model-files-v1.1)
+
+  - path: kokoro_rvc/v01_spader_380e/UltronV1.index
+    url: https://huggingface.co/Hazza1/UltronV1/resolve/main/ultronv1.zip
+    archive_member: UltronV1.index
+    size: 38262979
+    sha256: dec44b2ccce6459dadf9a921383d02196d52ab8a56f5de7351a31feea0e85ae7
+    source: Hazza1/UltronV1 (community model)
+
+  - path: kokoro_rvc/v01_spader_380e/UltronV1_380e_3040s.pth
+    url: https://huggingface.co/Hazza1/UltronV1/resolve/main/ultronv1.zip
+    archive_member: UltronV1_380e_3040s.pth
+    size: 55229628
+    sha256: e347e6dc33f4df619f33d2298ade526e5f7b31075fc543f2b2f59726fd924896
+    source: Hazza1/UltronV1 (community model)

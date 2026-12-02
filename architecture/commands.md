@@ -23,8 +23,8 @@
   Copy `.env.example` to `.env` at the repo root and set `OPENAI_API_KEY` (or set `llm.mode: "mock"` in `config.yaml`).
 - **System dependency:**
   Install `ffmpeg` and `ffprobe` on your `PATH` (e.g. `winget install ffmpeg` on Windows).
-- **Place & verify model weights:**
-  `python scripts/setup_models.py` — no CLI flags; copies shared Kokoro/HuBERT/RMVPE weights and extracts `ultronv1.zip` from `~/Downloads` into `models/`, then verifies active `config.yaml` assets.
+- **Download & verify model weights:**
+  `python scripts/setup_models.py` — reads `models/manifest.yaml`, skips valid files, and downloads + SHA-256 verifies missing/mismatched weights into `models/`.
 - **Install frontend dependencies:**
   `cd frontend && npm install`
 
@@ -59,7 +59,10 @@
   `python benchmarks/compare.py bench_01 bench_02 > audio/benchmarks/kokoro_rvc/v01_spader_380e/compare_01_vs_02.txt`
 
 ## Scripts
-- **`python scripts/setup_models.py`** — places weights from `~/Downloads` into `models/` and verifies them (no flags).
+- **`python scripts/setup_models.py`** — downloads and SHA-256 verifies all model weights listed in `models/manifest.yaml`.
+  - `--verify-only` (optional, default `False`): check existing files (`ok` / `MISSING` / `MISMATCH`) without downloading.
+  - `--from-dir FROM_DIR` (optional): copy model files (or extract `ultronv1.zip`) from a local folder instead of downloading, still SHA-256 verified.
+  - `--models-dir MODELS_DIR` (optional, default from `config.yaml`): override the target `models/` directory.
 - **`python scripts/generate.py`** — standalone CLI to synthesize speech using the active `config.yaml` voice; enters interactive mode if `--text` is omitted.
   - `--text TEXT` (optional): single line to synthesize and exit.
   - `--out OUT` (optional, default `audio/runtime/cli_<timestamp>.wav`): output `.wav` path.
