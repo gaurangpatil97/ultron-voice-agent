@@ -39,3 +39,6 @@ npm-debug.log*
 Thumbs.db
 
 architecture/reviews/
+
+# Private portfolio-review notes (never commit)
+.review/
