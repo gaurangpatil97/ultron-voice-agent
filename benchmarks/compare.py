@@ -15,10 +15,17 @@ from pathlib import Path
 
 import yaml
 
-# Drift thresholds
-DURATION_DRIFT_PCT = 2.0
-PITCH_DRIFT_HZ = 3.0
-RMS_DRIFT_PCT = 10.0
+# Thresholds calibrated from measured run-to-run noise on identical setup
+# (bench_02 vs bench_03): per-sentence pitch wobbles up to ~7 Hz and RMS ~5%
+# because Kokoro's ONNX stage is non-deterministic, while run-level mean
+# pitch shift stays under ~1 Hz.
+CHECK_DURATION_PCT = 2.0
+CHECK_PITCH_HZ = 8.0
+CHECK_RMS_PCT = 12.0
+
+VERDICT_DURATION_PCT = 1.0
+VERDICT_PITCH_HZ = 2.0
+VERDICT_RMS_PCT = 5.0
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
@@ -115,7 +122,12 @@ def main() -> int:
     print(header)
     print("-" * len(header.lstrip("\n")))
 
-    drifted_ids: list[str] = []
+    dur_pcts: list[float] = []
+    f0_diffs: list[float] = []
+    rms_pcts: list[float] = []
+    gen_a_list: list[float] = []
+    gen_b_list: list[float] = []
+
     for sid in shared_ids:
         a = by_id_a[sid]
         b = by_id_b[sid]
@@ -126,24 +138,63 @@ def main() -> int:
         rms_pct = _pct_diff(a["rms"], b["rms"])
         gen_diff = b["generation_seconds"] - a["generation_seconds"]
 
-        is_drift = (
-            abs(dur_pct) > DURATION_DRIFT_PCT
-            or abs(f0_diff) > PITCH_DRIFT_HZ
-            or abs(rms_pct) > RMS_DRIFT_PCT
+        dur_pcts.append(dur_pct)
+        f0_diffs.append(f0_diff)
+        rms_pcts.append(rms_pct)
+        gen_a_list.append(a["generation_seconds"])
+        gen_b_list.append(b["generation_seconds"])
+
+        is_check = (
+            abs(dur_pct) > CHECK_DURATION_PCT
+            or abs(f0_diff) > CHECK_PITCH_HZ
+            or abs(rms_pct) > CHECK_RMS_PCT
         )
-        if is_drift:
-            drifted_ids.append(sid)
 
         dur_str = f"{a['duration_seconds']:.2f}/{b['duration_seconds']:.2f} ({dur_pct:+.1f}%)"
         f0_str = f"{a['median_pitch_hz']:.1f}/{b['median_pitch_hz']:.1f} ({f0_diff:+.1f})"
         rms_str = f"{a['rms']:.4f}/{b['rms']:.4f} ({rms_pct:+.1f}%)"
         gen_str = f"{a['generation_seconds']:.2f}/{b['generation_seconds']:.2f} ({gen_diff:+.2f}s)"
-        status = "DRIFT" if is_drift else "OK"
+        status = "CHECK" if is_check else "OK"
         print(f"{sid:<4} {stype:<16} {dur_str:>19} {f0_str:>23} {rms_str:>23} {gen_str:>18}  {status}")
 
+    if not shared_ids:
+        print("\nVERDICT: DRIFT (no shared sentences)")
+        return 1
+
+    n = len(shared_ids)
+    mean_dur_pct = sum(dur_pcts) / n
+    mean_f0_diff = sum(f0_diffs) / n
+    mean_rms_pct = sum(rms_pcts) / n
+
+    mae_dur_pct = sum(abs(x) for x in dur_pcts) / n
+    mae_f0_diff = sum(abs(x) for x in f0_diffs) / n
+    mae_rms_pct = sum(abs(x) for x in rms_pcts) / n
+
+    tot_gen_a = sum(gen_a_list)
+    tot_gen_b = sum(gen_b_list)
+    avg_gen_a = tot_gen_a / n
+    avg_gen_b = tot_gen_b / n
+
+    print(f"\nRun-level summary ({n} sentences):")
+    print(f"  Mean signed diff : dur={mean_dur_pct:+.2f}% | pitch={mean_f0_diff:+.2f} Hz | rms={mean_rms_pct:+.2f}%")
+    print(f"  Mean abs diff    : dur={mae_dur_pct:.2f}% | pitch={mae_f0_diff:.2f} Hz | rms={mae_rms_pct:.2f}%")
+    print(
+        f"  Generation time  : A avg={avg_gen_a:.2f}s (total {tot_gen_a:.2f}s) | "
+        f"B avg={avg_gen_b:.2f}s (total {tot_gen_b:.2f}s) | "
+        f"diff={avg_gen_b - avg_gen_a:+.2f}s/sent ({tot_gen_b - tot_gen_a:+.2f}s total)"
+    )
+
+    drift_reasons: list[str] = []
+    if abs(mean_dur_pct) > VERDICT_DURATION_PCT:
+        drift_reasons.append(f"dur {mean_dur_pct:+.2f}%")
+    if abs(mean_f0_diff) > VERDICT_PITCH_HZ:
+        drift_reasons.append(f"pitch {mean_f0_diff:+.2f} Hz")
+    if abs(mean_rms_pct) > VERDICT_RMS_PCT:
+        drift_reasons.append(f"rms {mean_rms_pct:+.2f}%")
+
     print("\nVERDICT:", end=" ")
-    if drifted_ids:
-        print(f"DRIFT ({', '.join(drifted_ids)})")
+    if drift_reasons:
+        print(f"DRIFT ({', '.join(drift_reasons)})")
         return 1
     print("SAME")
     return 0

@@ -47,7 +47,7 @@
   - `--version VERSION` (optional, default from `config.yaml`): override `voice.version`.
   - `--seed SEED` (optional, default `1234`): base random seed for reproducible synthesis.
   - `--check-only` (optional, default `False`): validate sentences, load the active voice model, print target folder, and exit without rendering.
-- **`python benchmarks/compare.py <run_a> <run_b>`** — compares two benchmark runs side by side (duration, median pitch, RMS, generation time, package diffs) and prints `VERDICT: SAME` or `VERDICT: DRIFT (...)`.
+- **`python benchmarks/compare.py <run_a> <run_b>`** — compares two benchmark runs side by side (duration, median pitch, RMS, generation time, package diffs). Marks individual sentences `CHECK` (informational only: dur >2%, pitch >8 Hz, RMS >12%) and decides `VERDICT: SAME` vs `DRIFT` from run-level signed means across all sentences (`|mean dur| > 1%`, `|mean pitch| > 2 Hz`, or `|mean RMS| > 5%`).
   - `run_a` (**required**): first benchmark name (e.g. `bench_01` or `bench_01_pre-venv`).
   - `run_b` (**required**): second benchmark name (e.g. `bench_02` or `bench_02_post-venv`).
   - `--approach APPROACH` (optional, default from `config.yaml`): override `voice.approach`.
