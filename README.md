@@ -22,13 +22,18 @@ ultron-voice/
 
 ## Setup
 
-1. **Secrets:** Copy `.env.example` to `.env` and add your `OPENAI_API_KEY` (or set `llm.mode: "mock"` in `config.yaml` for zero-cost testing).
-2. **System dependency:** Ensure `ffmpeg` and `ffprobe` are on your `PATH` (e.g., `winget install ffmpeg` on Windows).
-3. **Model weights:** Place the downloaded RVC/Kokoro weights into `models/` by running:
+1. **Python environment:** Create `.venv` on Python 3.10 and sync dependencies via `uv` (`pyproject.toml` + `uv.lock` are the single source of truth):
+   ```powershell
+   uv venv .venv --python 3.10
+   uv sync --extra gpu   # CUDA 12.4 PyTorch (or --extra cpu for CPU / macOS)
+   ```
+2. **Secrets:** Copy `.env.example` to `.env` and add your `OPENAI_API_KEY` (or set `llm.mode: "mock"` in `config.yaml` for zero-cost testing).
+3. **System dependency:** Ensure `ffmpeg` and `ffprobe` are on your `PATH` (e.g., `winget install ffmpeg` on Windows).
+4. **Model weights:** Place the downloaded RVC/Kokoro weights into `models/` by running:
    ```bash
    python scripts/setup_models.py
    ```
-4. **Frontend dependencies:**
+5. **Frontend dependencies:**
    ```bash
    cd frontend && npm install
    ```

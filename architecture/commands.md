@@ -1,15 +1,17 @@
 # Commands Reference
 
 ## First-time setup
-- **Create & activate Python 3.10 `.venv` with `uv` (Windows):**
+- **Create `.venv` on Python 3.10 and sync dependencies with `uv`:**
   ```powershell
   uv venv .venv --python 3.10
   .\.venv\Scripts\Activate.ps1    # PowerShell
   # .venv\Scripts\activate.bat     # cmd.exe
-  uv pip install torch==2.6.0+cu124 torchaudio==2.6.0+cu124 --index-url https://download.pytorch.org/whl/cu124
-  uv pip install -r requirements.txt --override overrides.txt
-  uv pip install --no-deps -e .
+  uv sync --extra gpu              # CUDA 12.4 PyTorch (or --extra cpu for CPU/macOS)
   ```
+- **Add / remove / update Python packages:**
+  - Add a package: `uv add <pkg>` (updates `pyproject.toml` + `uv.lock`; then `uv sync --extra gpu` or `--extra cpu`).
+  - Remove a package: `uv remove <pkg>`.
+  - Or edit `pyproject.toml` directly, then run `uv lock` and `uv sync --extra gpu` (note: `uv sync` also removes any packages not in `uv.lock`).
 - **Verify `.venv` setup:**
   ```powershell
   python -c "import sys; print(sys.executable)"

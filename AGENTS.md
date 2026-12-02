@@ -37,6 +37,7 @@ Commands: architecture/commands.md · Terms & naming: architecture/glossary.md
 - If a change alters behaviour (what the user sees or hears, startup,
   defaults), say so explicitly in the report.
 - Don't upgrade dependencies unless the task is about dependencies.
+- Dependencies are managed only through `pyproject.toml` + `uv.lock` (`uv add` / `uv remove` / `uv sync`). Never `pip install` into the venv.
 
 ## Git
 - One branch per task. Commit after each logical step, only when tests

@@ -10,6 +10,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import os
 import platform
 import shutil
@@ -27,10 +28,11 @@ if str(ROOT_DIR) not in sys.path:
 
 from backend.app.llm_service import get_llm_mode, validate_llm_startup
 from backend.app.settings import get_settings
-from backend.app.voice_service import voice_status
 
 
 def _print_startup_summary(with_frontend: bool) -> None:
+    from backend.app.voice_service import voice_status
+
     s = get_settings()
     llm_mode = get_llm_mode()
     v_status = voice_status()
@@ -79,6 +81,14 @@ def main() -> int:
     parser.add_argument("--all", action="store_true", help="Start both backend and frontend")
     parser.add_argument("--reload", action="store_true", help="Enable uvicorn auto-reload")
     args = parser.parse_args()
+
+    if importlib.util.find_spec("torch") is None or importlib.util.find_spec("torchaudio") is None:
+        print(
+            "ERROR: PyTorch is not installed in this environment.\n"
+            "Run `uv sync --extra gpu` (CUDA) or `uv sync --extra cpu` (CPU) and try again.",
+            file=sys.stderr,
+        )
+        return 1
 
     # 1. Validate config.yaml + model.yaml (fail loudly on errors)
     settings = get_settings()

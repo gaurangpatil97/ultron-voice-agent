@@ -15,3 +15,4 @@
 | [docker.md](docker.md) | Two-container frontend/backend setup with `models/` mounted from disk | planned | — |
 | [metallic_voice_layer.md](metallic_voice_layer.md) | Optional subtle metallic/sub-octave post-processing layer from `archive/attempt_1/src/voice_fx.py` | planned | — |
 | [distributed_and_agentic.md](distributed_and_agentic.md) | Spread LLM/TTS/STT across spare home laptops and add controlled agent capabilities | idea | Scoping before build |
+| [dependency_and_python_upgrade.md](dependency_and_python_upgrade.md) | Upgrade numpy (`>=2.0.2,<2.2`) via `uv.lock` and evaluate moving from Python 3.10 to 3.12/3.13 | partially done | Benchmarks before/after Python upgrade |
