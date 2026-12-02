@@ -45,6 +45,7 @@
   - `--label LABEL` (**required**): short run label (`^[a-z0-9-]+$`, e.g. `pre-venv`); refuses to overwrite if that label already exists for the version.
   - `--approach APPROACH` (optional, default from `config.yaml`): override `voice.approach`.
   - `--version VERSION` (optional, default from `config.yaml`): override `voice.version`.
+  - `--seed SEED` (optional, default `1234`): base random seed for reproducible synthesis.
   - `--check-only` (optional, default `False`): validate sentences, load the active voice model, print target folder, and exit without rendering.
 - **`python benchmarks/compare.py <run_a> <run_b>`** — compares two benchmark runs side by side (duration, median pitch, RMS, generation time, package diffs) and prints `VERDICT: SAME` or `VERDICT: DRIFT (...)`.
   - `run_a` (**required**): first benchmark name (e.g. `bench_01` or `bench_01_pre-venv`).

@@ -13,9 +13,11 @@ import argparse
 import importlib.metadata as importlib_meta
 import json
 import platform
+import random
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -23,6 +25,7 @@ from pathlib import Path
 import librosa
 import numpy as np
 import soundfile as sf
+import torch
 import yaml
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -135,6 +138,28 @@ def _next_bench_dir(version_bench_dir: Path, label: str) -> tuple[int, Path]:
     return next_num, version_bench_dir / f"bench_{next_num:02d}_{label}"
 
 
+def set_seed(seed: int) -> None:
+    """Reset Python, NumPy, and PyTorch (CPU + CUDA) RNGs to a fixed seed."""
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+
+def enable_gpu_determinism() -> None:
+    """Configure cuDNN for deterministic execution during benchmarks."""
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+
+
+def warmup_pipeline(adapter) -> None:
+    """Run one untimed full-pipeline synthesis (Kokoro + RVC + pitch) into a temp dir."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp_wav = Path(tmpdir) / "warmup.wav"
+        adapter.synthesize("Warming up the neural voice pipeline.", out_path=tmp_wav)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run voice pipeline benchmark suite")
     parser.add_argument(
@@ -144,6 +169,12 @@ def main() -> int:
     )
     parser.add_argument("--approach", help="Override voice.approach from config.yaml")
     parser.add_argument("--version", help="Override voice.version from config.yaml")
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=1234,
+        help="Base random seed for reproducible synthesis (default: 1234)",
+    )
     parser.add_argument(
         "--check-only",
         action="store_true",
@@ -211,13 +242,19 @@ def main() -> int:
     py_ver = platform.python_version()
     pkg_versions = _collect_env_versions()
 
-    print(f"Running benchmark bench_{run_num:02d}_{args.label} ({approach}/{version})...")
+    enable_gpu_determinism()
+    print("Warming up full voice pipeline (untimed)...")
+    set_seed(args.seed)
+    warmup_pipeline(adapter)
+
+    print(f"Running benchmark bench_{run_num:02d}_{args.label} ({approach}/{version}, seed={args.seed})...")
     results: list[dict] = []
-    for item in sentences:
+    for idx, item in enumerate(sentences):
         sid = item["id"]
         stype = item.get("type", "")
         text = item["text"]
         wav_path = out_dir / f"{sid}.wav"
+        set_seed(args.seed + idx)
         t0 = time.perf_counter()
         adapter.synthesize(text, out_path=wav_path)
         gen_sec = round(time.perf_counter() - t0, 3)
@@ -240,6 +277,7 @@ def main() -> int:
         "run_id": f"bench_{run_num:02d}",
         "run_number": run_num,
         "label": args.label,
+        "seed": args.seed,
         "timestamp": now_iso,
         "git_commit": git_commit,
         "git_dirty": git_dirty,
